@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.firebase/
+*.log
+.env.local
+.env.*.local
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+import-data/
+*.csv
+*.xlsx
+.claude/
+.vscode/

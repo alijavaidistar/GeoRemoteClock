@@ -1,0 +1,64 @@
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { addDays, isWeekend, officeDate, rangeFor, wallToMs } from '../src/lib/time.js';
+
+const HOUR = 3600000;
+const now = Date.now();
+const today = officeDate(now);
+
+const env = await initializeTestEnvironment({
+  projectId: 'demo-geo-remote-clock',
+  firestore: { host: '127.0.0.1', port: 8080 }
+});
+
+const people = [
+  { id: 'demoAmy', name: 'Amy Demo', pin: '1111' },
+  { id: 'demoBob', name: 'Bob Demo', pin: '2222' },
+  { id: 'demoCat', name: 'Cat Demo', pin: '3333' }
+];
+
+function at(ymd, hour, minute = 0) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return wallToMs(y, m - 1, d, hour, minute, 'America/Chicago');
+}
+
+await env.withSecurityRulesDisabled(async (ctx) => {
+  const db = ctx.firestore();
+  const put = (path, data) => setDoc(doc(db, path), data);
+  const punch = (id, employeeId, inMs, outMs, extra = {}) =>
+    put(`punches/${id}`, {
+      employeeId,
+      clockIn: Timestamp.fromMillis(inMs),
+      clockOut: outMs ? Timestamp.fromMillis(outMs) : null,
+      edited: false,
+      note: '',
+      closedAt: outMs ? Timestamp.fromMillis(outMs) : null,
+      ...extra
+    });
+
+  await put('admins/boss@geometris.com', { name: 'Boss Demo' });
+  for (const p of people) {
+    const email = `${p.name.split(' ')[0].toLowerCase()}@geometris.com`;
+    await put(`employees/${p.id}`, { name: p.name, email, active: true, createdAt: Timestamp.now() });
+    await put(`logins/${email}`, { employeeId: p.id, active: true });
+    await put(`pins/${p.id}`, { pin: p.pin });
+    await put(`balances/${p.id}`, { ptoGranted: 10, ptoUsed: 0, sickGranted: 5, sickUsed: 0 });
+  }
+
+  const start = rangeFor(today, 'period', -1).start;
+  for (let d = start, n = 0; d < today; d = addDays(d, 1), n++) {
+    if (isWeekend(d)) continue;
+    await punch(`amy${n}`, 'demoAmy', at(d, 9, n), at(d, 17, 30));
+    await punch(`bob${n}`, 'demoBob', at(d, 8), at(d, 16, n), n === 2
+      ? { edited: true, note: 'Edited - forgot clock out (entered by employee, demo)' }
+      : {});
+  }
+
+  await punch('bobOpen', 'demoBob', now - 26 * HOUR, 0);
+  await put('status/demoBob', { openPunchId: 'bobOpen', updatedAt: Timestamp.now() });
+  await punch('catOpen', 'demoCat', now - 14 * HOUR, 0);
+  await put('status/demoCat', { openPunchId: 'catOpen', updatedAt: Timestamp.now() });
+});
+
+await env.cleanup();
+console.log('Demo data ready. Staff: amy (1111), bob (2222), cat (3333). Admin: boss.');

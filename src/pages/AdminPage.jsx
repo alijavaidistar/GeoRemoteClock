@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useState } from 'react';
+import ChangesTab from '../components/admin/ChangesTab.jsx';
+import EmployeesTab from '../components/admin/EmployeesTab.jsx';
+import ReportsTab from '../components/admin/ReportsTab.jsx';
+import TimeOffTab from '../components/admin/TimeOffTab.jsx';
+import Shell from '../components/Shell.jsx';
+import { listEmployees } from '../data/admin.js';
+import { db } from '../firebase.js';
+
+const TABS = [
+  ['reports', 'Reports', ReportsTab],
+  ['employees', 'Employees', EmployeesTab],
+  ['timeoff', 'Time Off', TimeOffTab],
+  ['changes', 'Change Log', ChangesTab]
+];
+
+export default function AdminPage({ session }) {
+  const [tab, setTab] = useState('reports');
+  const [employees, setEmployees] = useState(null);
+  const [error, setError] = useState('');
+
+  const refresh = useCallback(async () => {
+    try {
+      setEmployees(await listEmployees(db));
+      setError('');
+    } catch {
+      setError('Could not load the staff list. Check your internet and try again.');
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const Current = TABS.find(([key]) => key === tab)[2];
+
+  return (
+    <Shell
+      session={session}
+      badge="ADMIN"
+      wide
+      links={session.profile.employee ? [{ to: '/clock', label: 'My clock' }] : []}
+    >
+      <nav className="tabs" aria-label="Admin sections">
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" className={key === tab ? 'active' : ''} onClick={() => setTab(key)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {error && (
+        <div className="form-error" role="alert">
+          {error}
+        </div>
+      )}
+      {employees ? (
+        <Current admin={session.profile.email} employees={employees} refresh={refresh} />
+      ) : (
+        !error && <div className="loading">Loading…</div>
+      )}
+    </Shell>
+  );
+}

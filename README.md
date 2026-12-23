@@ -1,0 +1,29 @@
+# Geometris Clock
+
+Time clock for Geometris staff. React pages, Firebase sign-in, and a Firestore database protected by security rules.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm install` | Installs everything the app needs |
+| `npm run local` | Runs the app at http://localhost:5180 with made-up people and a local test database |
+| `npm test` | Tests the dates, hours and leave rules |
+| `npm run test:rules` | Tests the database security rules |
+| `npm run build` | Builds the site into `dist` |
+
+`npm run local` and `npm run test:rules` need Java 25 or newer. They look in `C:/geo/tools/jre25` first, or in the folder set in `GEO_JAVA_DIR`.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| `firestore.rules` | The security rules that protect all data |
+| `src/pages` | Sign-in, PIN, staff and admin pages |
+| `src/components` | Parts of the pages |
+| `src/data` | Everything that reads or saves data |
+| `src/lib` | Dates, hours, leave and report math |
+| `src/config.js` | Pay period, leave and PIN settings |
+| `tests` | Tests for the math and the security rules |
+
+This repository is public. Never add staff names, PINs, exported data or service account keys.
