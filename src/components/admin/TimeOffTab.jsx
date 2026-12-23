@@ -56,8 +56,8 @@ export default function TimeOffTab({ admin, employees, refresh }) {
 
   return (
     <>
-      <div className="emp-card">
-        <div className="emp-name">Add time off</div>
+      <div className="card">
+        <h3>Add time off</h3>
         <form className="inline-form" onSubmit={add}>
           <select aria-label="Employee" value={form.who} onChange={set('who')}>
             <option value="">Employee…</option>
@@ -76,24 +76,24 @@ export default function TimeOffTab({ admin, employees, refresh }) {
             <option value="1">Full day</option>
             <option value="0.5">Half day</option>
           </select>
-          <button className="print-btn" type="submit" disabled={busy}>
+          <button className="btn primary" type="submit" disabled={busy}>
             {busy ? 'Saving…' : 'Add'}
           </button>
         </form>
-        <p className="bal-line">Any date works here, including past days. The balance is updated for you.</p>
+        <p className="muted">Any date works here, including past days. The balance is updated for you.</p>
         {error && (
-          <div className="form-error" role="alert">
+          <div className="notice bad" role="alert">
             {error}
           </div>
         )}
       </div>
 
-      <div className="sess-title">Today and later</div>
-      {!leave && !error && <div className="loading">Loading…</div>}
-      {leave?.length === 0 && <div className="empty-msg">No time off booked from today on.</div>}
+      <div className="table-title">Today and later</div>
+      {!leave && !error && <div className="empty">Loading…</div>}
+      {leave?.length === 0 && <div className="empty">No time off booked from today on.</div>}
       {leave?.length > 0 && (
-        <div className="table-wrap">
-          <table className="list">
+        <div className="table-wrap panel">
+          <table>
             <thead>
               <tr>
                 <th>Date</th>
@@ -113,7 +113,7 @@ export default function TimeOffTab({ admin, employees, refresh }) {
                   </td>
                   <td>{l.days === 1 ? 'Full day' : `${l.days} day`}</td>
                   <td className="row-actions">
-                    <button className="link-btn" type="button" disabled={busy} onClick={() => remove(l)}>
+                    <button className="link danger" type="button" disabled={busy} onClick={() => remove(l)}>
                       Remove
                     </button>
                   </td>

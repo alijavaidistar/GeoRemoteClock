@@ -4,23 +4,31 @@ export default function PeriodNav({ range, mode, offset, maxOffset = 0, onChange
   return (
     <div className="controls">
       <div className="period-nav">
-        <button type="button" onClick={() => onChange(mode, offset - 1)}>
-          ◀ Prev
+        <button className="btn" type="button" aria-label="Earlier" onClick={() => onChange(mode, offset - 1)}>
+          ‹
         </button>
         <div className="period-label">{`${niceDate(range.start)} - ${niceDate(range.end, true)}`}</div>
-        <button type="button" disabled={offset >= maxOffset} onClick={() => onChange(mode, offset + 1)}>
-          Next ▶
+        <button
+          className="btn"
+          type="button"
+          aria-label="Later"
+          disabled={offset >= maxOffset}
+          onClick={() => onChange(mode, offset + 1)}
+        >
+          ›
         </button>
       </div>
-      <div className="controls-right">
-        <button className={`mode-btn ${mode === 'period' ? 'active' : ''}`} type="button" onClick={() => onChange('period', 0)}>
-          Pay Period
-        </button>
-        <button className={`mode-btn ${mode === 'week' ? 'active' : ''}`} type="button" onClick={() => onChange('week', 0)}>
-          Weekly
-        </button>
+      <div className="btn-group">
+        <div className="segmented" role="group" aria-label="Show hours by">
+          <button type="button" aria-pressed={mode === 'period'} onClick={() => onChange('period', 0)}>
+            Pay period
+          </button>
+          <button type="button" aria-pressed={mode === 'week'} onClick={() => onChange('week', 0)}>
+            Week
+          </button>
+        </div>
         {children}
-        <button className="print-btn" type="button" onClick={() => window.print()}>
+        <button className="btn" type="button" onClick={() => window.print()}>
           Print
         </button>
       </div>

@@ -7,7 +7,7 @@ import { db } from '../../firebase.js';
 import { saveFile } from '../../lib/download.js';
 import { balanceOf } from '../../lib/leave.js';
 import { officeDate } from '../../lib/time.js';
-import Modal, { Result } from '../Modal.jsx';
+import Modal from '../Modal.jsx';
 
 const BALANCES = [
   ['ptoGranted', 'PTO days given'],
@@ -49,9 +49,8 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Employee" onClose={onClose} busy={busy}>
+    <Modal title={employee ? 'Edit employee' : 'Add employee'} onClose={onClose} busy={busy}>
       <form onSubmit={save}>
-        <h2>{employee ? 'Edit employee' : 'Add employee'}</h2>
         <label className="field">
           <span className="field-label">Name</span>
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
@@ -81,15 +80,15 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
           </label>
         )}
         {error && (
-          <div className="form-error" role="alert">
+          <div className="notice bad" role="alert">
             {error}
           </div>
         )}
-        <div className="modal-actions">
-          <button className="btn-primary" type="submit" disabled={busy}>
+        <div className="btn-row">
+          <button className="btn primary" type="submit" disabled={busy}>
             {busy ? 'Saving…' : 'Save'}
           </button>
-          <button className="btn-cancel" type="button" disabled={busy} onClick={onClose}>
+          <button className="btn" type="button" disabled={busy} onClick={onClose}>
             Cancel
           </button>
         </div>
@@ -139,9 +138,9 @@ function Admins({ admin }) {
   }
 
   return (
-    <div className="emp-card">
-      <div className="emp-name">Admins</div>
-      <p className="bal-line">Admins can see and change everything, so keep this list short.</p>
+    <div className="card">
+      <h3>Admins</h3>
+      <p className="muted">Admins can see and change everything, so keep this list short.</p>
       <ul className="admin-list">
         {admins.map((a) => (
           <li key={a.email}>
@@ -152,7 +151,7 @@ function Admins({ admin }) {
             {a.email === admin ? (
               <span className="zero">you</span>
             ) : (
-              <button className="link-btn" type="button" onClick={() => remove(a)}>
+              <button className="link danger" type="button" onClick={() => remove(a)}>
                 Remove
               </button>
             )}
@@ -162,12 +161,12 @@ function Admins({ admin }) {
       <form className="inline-form" onSubmit={add}>
         <input aria-label="Admin name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
         <input aria-label="Admin email" placeholder={`name@${COMPANY_DOMAIN}`} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <button className="mode-btn" type="submit">
+        <button className="btn" type="submit">
           Add admin
         </button>
       </form>
       {error && (
-        <div className="form-error" role="alert">
+        <div className="notice bad" role="alert">
           {error}
         </div>
       )}
@@ -202,25 +201,25 @@ export default function EmployeesTab({ admin, employees, refresh }) {
 
   return (
     <>
-      <div className="controls">
-        <div className="period-label left">{employees.length} employees</div>
-        <div className="controls-right">
-          <button className="mode-btn" type="button" onClick={backup}>
+      <div className="block-head">
+        <h2>{employees.length} employees</h2>
+        <div className="btn-group">
+          <button className="btn" type="button" onClick={backup}>
             Download backup
           </button>
-          <button className="print-btn" type="button" onClick={() => setEditing({})}>
-            + Add employee
+          <button className="btn primary" type="button" onClick={() => setEditing({})}>
+            Add employee
           </button>
         </div>
       </div>
       {error && (
-        <div className="form-error" role="alert">
+        <div className="notice bad" role="alert">
           {error}
         </div>
       )}
 
-      <div className="table-wrap">
-        <table className="list">
+      <div className="table-wrap panel">
+        <table>
           <thead>
             <tr>
               <th>Name</th>
@@ -245,12 +244,12 @@ export default function EmployeesTab({ admin, employees, refresh }) {
                   <td>
                     {sick.remaining} of {sick.granted}
                   </td>
-                  <td>{e.active ? e.openPunchId ? <span className="open-badge">clocked in</span> : 'Active' : 'Not active'}</td>
+                  <td>{e.active ? e.openPunchId ? <span className="tag on">clocked in</span> : 'Active' : 'Not active'}</td>
                   <td className="row-actions">
-                    <button className="link-btn blue" type="button" onClick={() => setEditing({ employee: e })}>
+                    <button className="link" type="button" onClick={() => setEditing({ employee: e })}>
                       Edit
                     </button>
-                    <button className="link-btn blue" type="button" onClick={() => newPin(e)}>
+                    <button className="link" type="button" onClick={() => newPin(e)}>
                       New PIN
                     </button>
                   </td>
@@ -260,7 +259,7 @@ export default function EmployeesTab({ admin, employees, refresh }) {
           </tbody>
         </table>
       </div>
-      {!employees.length && <div className="empty-msg">No employees yet. Add the first one.</div>}
+      {!employees.length && <div className="empty">No employees yet. Add the first one.</div>}
 
       <Admins admin={admin} />
 
@@ -277,11 +276,9 @@ export default function EmployeesTab({ admin, employees, refresh }) {
         />
       )}
       {shownPin && (
-        <Modal title="PIN" onClose={() => setShownPin(null)}>
-          <Result title={`PIN for ${shownPin.name}`}>
-            <span className="pin-shown">{shownPin.pin}</span>
-            Write it down and give it to them now. It cannot be shown again.
-          </Result>
+        <Modal title={`PIN for ${shownPin.name}`} onClose={() => setShownPin(null)}>
+          <p className="pin-shown">{shownPin.pin}</p>
+          <p className="lead">Write it down and give it to them now. It cannot be shown again.</p>
         </Modal>
       )}
     </>

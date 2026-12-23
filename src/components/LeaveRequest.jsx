@@ -52,8 +52,8 @@ export default function LeaveRequest({ employeeId, email, today, balances, booke
     const { booked: days, asked, skippedWeekend, left } = done;
     const span = days.length === 1 ? shortDate(days[0]) : `${shortDate(days[0])} to ${shortDate(days.at(-1))}`;
     return (
-      <Modal title="Time Off" onClose={onClose}>
-        <Result kind={days.length < asked ? 'error' : 'success'} title={days.length < asked ? 'Only partly booked' : `${LEAVE_LABEL[type]} booked`}>
+      <Modal title={days.length < asked ? 'Only partly booked' : `${LEAVE_LABEL[type]} booked`} onClose={onClose}>
+        <Result kind={days.length < asked ? 'error' : 'success'}>
           {span}
           <br />
           {dayWord(days.length)}
@@ -68,10 +68,9 @@ export default function LeaveRequest({ employeeId, email, today, balances, booke
   }
 
   return (
-    <Modal title="Time Off" onClose={onClose} busy={busy}>
+    <Modal title="Request time off" onClose={onClose} busy={busy}>
       <form onSubmit={submit}>
-        <h2>Request Time Off</h2>
-        <p className="modal-subtitle">Weekends are never charged – only Mon–Fri counts.</p>
+        <p className="lead">Only Monday to Friday counts. Weekends are never charged.</p>
 
         <span className="field-label">Type</span>
         <div className="type-row">
@@ -83,7 +82,7 @@ export default function LeaveRequest({ employeeId, email, today, balances, booke
             className={`type-btn sick ${type === 'SICK' ? 'active' : ''}`}
             onClick={() => pickType('SICK')}
           >
-            Sick Leave
+            Sick leave
           </button>
         </div>
 
@@ -109,16 +108,16 @@ export default function LeaveRequest({ employeeId, email, today, balances, booke
         </div>
 
         {error && (
-          <div className="form-error" role="alert">
+          <div className="notice bad" role="alert">
             {error}
           </div>
         )}
 
-        <div className="modal-actions">
-          <button className="btn-primary" type="submit" disabled={busy}>
+        <div className="btn-row">
+          <button className="btn primary" type="submit" disabled={busy}>
             {busy ? 'Submitting…' : 'Submit'}
           </button>
-          <button className="btn-cancel" type="button" disabled={busy} onClick={onClose}>
+          <button className="btn" type="button" disabled={busy} onClick={onClose}>
             Cancel
           </button>
         </div>

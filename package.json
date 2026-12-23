@@ -1,7 +1,7 @@
 {
   "name": "geo-remote-clock",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "test:rules": "node scripts/local.mjs rules"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

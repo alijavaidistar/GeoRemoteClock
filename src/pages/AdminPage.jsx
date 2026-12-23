@@ -10,8 +10,8 @@ import { db } from '../firebase.js';
 const TABS = [
   ['reports', 'Reports', ReportsTab],
   ['employees', 'Employees', EmployeesTab],
-  ['timeoff', 'Time Off', TimeOffTab],
-  ['changes', 'Change Log', ChangesTab]
+  ['timeoff', 'Time off', TimeOffTab],
+  ['changes', 'Change log', ChangesTab]
 ];
 
 export default function AdminPage({ session }) {
@@ -49,14 +49,14 @@ export default function AdminPage({ session }) {
         ))}
       </nav>
       {error && (
-        <div className="form-error" role="alert">
+        <div className="notice bad" role="alert">
           {error}
         </div>
       )}
       {employees ? (
         <Current admin={session.profile.email} employees={employees} refresh={refresh} />
       ) : (
-        !error && <div className="loading">Loading…</div>
+        !error && <div className="empty">Loading…</div>
       )}
     </Shell>
   );

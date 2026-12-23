@@ -8,7 +8,7 @@ export function Total({ value, label }) {
 }
 
 export function LeavePill({ type }) {
-  return <span className={`pill ${type === 'PTO' ? 'pto' : 'sick'}`}>{type}</span>;
+  return <span className={`tag ${type === 'PTO' ? 'pto' : 'sick'}`}>{type}</span>;
 }
 
 export function SessionTable({ sessions, showNotes, action }) {
@@ -16,14 +16,14 @@ export function SessionTable({ sessions, showNotes, action }) {
   const notes = showNotes && sessions.some((s) => s.note);
   return (
     <>
-      <div className="sess-title">Punch Times</div>
+      <div className="table-title">Punch times</div>
       <div className="table-wrap">
         <table className={notes ? 'has-note' : ''}>
           <thead>
             <tr>
               <th>Date</th>
-              <th>Clock In</th>
-              <th>Clock Out</th>
+              <th>Clock in</th>
+              <th>Clock out</th>
               <th>Hours</th>
               {notes && <th>Note</th>}
               {action && <th className="no-print" aria-label="Actions" />}
@@ -35,8 +35,8 @@ export function SessionTable({ sessions, showNotes, action }) {
                 <td>{s.date}</td>
                 <td>{s.in}</td>
                 <td>
-                  {s.out || <span className="open-badge">still in</span>}
-                  {s.edited && <span className="open-badge edited">edited</span>}
+                  {s.out || <span className="tag on">still in</span>}
+                  {s.edited && <span className="tag warn">edited</span>}
                 </td>
                 <td>{s.hours === null ? <span className="zero">-</span> : s.hours.toFixed(2)}</td>
                 {notes && <td className="note-cell">{s.note}</td>}
@@ -50,11 +50,11 @@ export function SessionTable({ sessions, showNotes, action }) {
   );
 }
 
-export function LeaveTable({ leave, action, title = 'Time Off' }) {
+export function LeaveTable({ leave, action, title = 'Time off' }) {
   if (!leave.length) return null;
   return (
     <>
-      {title && <div className="sess-title">{title}</div>}
+      {title && <div className="table-title">{title}</div>}
       <div className="table-wrap">
         <table>
           <thead>
@@ -71,7 +71,7 @@ export function LeaveTable({ leave, action, title = 'Time Off' }) {
                 <td>{l.date}</td>
                 <td>
                   <LeavePill type={l.type} />
-                  {l.alsoWorked && <span className="pill warn">also worked</span>}
+                  {l.alsoWorked && <span className="tag warn">also worked</span>}
                 </td>
                 <td>{l.hours.toFixed(2)}</td>
                 {action && <td className="no-print">{action(l)}</td>}

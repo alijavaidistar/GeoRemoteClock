@@ -26,8 +26,7 @@ export default function ForgotClockOut({ inMs, deviceTz, busy, onSave, onCancel 
 
   return (
     <div className="missed-out">
-      <h2>You didn’t clock out</h2>
-      <p className="modal-subtitle">
+      <p className="lead">
         No clock-out was recorded for the shift you started{' '}
         <strong>
           {formatIn(inMs, tz, DAY)} at {formatIn(inMs, tz, TIME)} ({zoneName(inMs, tz)})
@@ -77,24 +76,24 @@ export default function ForgotClockOut({ inMs, deviceTz, busy, onSave, onCancel 
         </select>
       </div>
 
-      <div className={`missed-preview ${problem ? 'bad' : ''}`} aria-live="polite">
+      <div className={`notice ${problem ? 'bad' : 'info'}`} aria-live="polite">
         {problem || preview}
       </div>
-      <div className="missed-note">
+      <div className="notice warn">
         Saved to your timesheet marked <strong>Edited - forgot clock out</strong>. If it is wrong, an admin can correct
         it.
       </div>
 
-      <div className="modal-actions">
+      <div className="btn-row">
         <button
-          className="btn-primary"
+          className="btn primary"
           type="button"
           disabled={busy || Boolean(problem)}
           onClick={() => onSave(outMs, forgotNote(outMs, Date.now(), tz, deviceTz))}
         >
-          {busy ? 'Saving…' : 'Save & Clock In'}
+          {busy ? 'Saving…' : 'Save and clock in'}
         </button>
-        <button className="btn-cancel" type="button" disabled={busy} onClick={onCancel}>
+        <button className="btn" type="button" disabled={busy} onClick={onCancel}>
           Cancel
         </button>
       </div>

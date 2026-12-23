@@ -2,6 +2,17 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.2.0 - 2026-12-23
+
+New look for the whole app. Tested on a local computer only, not online yet.
+
+### Changed
+- New sign-in page with the logo and a live Houston clock. The PIN screen uses the same layout
+- New punch panel that shows your status by color: blue is off the clock, green is on the clock, amber means a shift was left open
+- The punch panel counts your shift live and shows hours for today and this pay period
+- Time off balances, tables, windows and the admin page all match the new look
+- The PIN box is ready to type in again after a wrong try
+
 ## 0.1.0 - 2026-12-23
 
 First version of the time clock on Firebase. Tested on a local computer only, not online yet.

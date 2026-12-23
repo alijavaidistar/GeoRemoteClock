@@ -13,7 +13,7 @@ import PunchEditor from './PunchEditor.jsx';
 
 function Stat({ value, label }) {
   return (
-    <div className="stat-box">
+    <div className="stat">
       <div className="stat-num">{value}</div>
       <div className="stat-label">{label}</div>
     </div>
@@ -81,35 +81,35 @@ export default function ReportsTab({ admin, employees, refresh }) {
   return (
     <>
       <PeriodNav range={range} mode={view.mode} offset={view.offset} onChange={(mode, offset) => setView({ mode, offset })}>
-        <button className="mode-btn" type="button" onClick={() => setEditing({})}>
-          + Add punch
+        <button className="btn" type="button" onClick={() => setEditing({})}>
+          Add punch
         </button>
         <button
-          className="mode-btn"
+          className="btn"
           type="button"
           disabled={!people.length}
           onClick={() => saveFile(`hours-${range.start}-to-${range.end}.csv`, `\ufeff${toCsv(reportRows(people))}`, 'text/csv')}
         >
-          Excel file
+          Download for Excel
         </button>
       </PeriodNav>
 
       {error && (
-        <div className="form-error" role="alert">
+        <div className="notice bad" role="alert">
           {error}
         </div>
       )}
-      {!ready && !error && <div className="loading">Loading…</div>}
-      {ready && !people.length && <div className="empty-msg">No punches or time off recorded in this range.</div>}
+      {!ready && !error && <div className="empty">Loading…</div>}
+      {ready && !people.length && <div className="empty">No punches or time off recorded in this range.</div>}
 
       {people.length > 0 && (
         <div className="stats-row">
           <Stat value={people.length} label="Employees" />
-          <Stat value={sum('total')} label="Hours Worked" />
-          <Stat value={sum('ptoHours')} label="PTO Hours" />
-          <Stat value={sum('sickHours')} label="Sick Hours" />
-          <Stat value={employees.filter((e) => e.openPunchId).length} label="Clocked In Now" />
-          <Stat value={people.reduce((n, p) => n + p.report.editedCount, 0)} label="Edited Punches" />
+          <Stat value={sum('total')} label="Hours worked" />
+          <Stat value={sum('ptoHours')} label="PTO hours" />
+          <Stat value={sum('sickHours')} label="Sick hours" />
+          <Stat value={employees.filter((e) => e.openPunchId).length} label="Clocked in now" />
+          <Stat value={people.reduce((n, p) => n + p.report.editedCount, 0)} label="Edited punches" />
         </div>
       )}
 
@@ -117,23 +117,22 @@ export default function ReportsTab({ admin, employees, refresh }) {
         const pto = balanceOf(employee.balances, 'PTO');
         const sick = balanceOf(employee.balances, 'SICK');
         return (
-          <div className="emp-card" key={employee.id}>
-            <div className="emp-head">
-              <div className="emp-name">
+          <div className="card" key={employee.id}>
+            <div className="card-head">
+              <h3>
                 {employee.name}
-                {employee.openPunchId && <span className="open-badge">clocked in</span>}
-                {report.editedCount > 0 && <span className="open-badge edited">{report.editedCount} edited</span>}
-              </div>
-              <div className="emp-total">
-                {report.total.toFixed(2)}
-                <span className="unit">hrs worked</span>
-              </div>
+                {employee.openPunchId && <span className="tag on">clocked in</span>}
+                {report.editedCount > 0 && <span className="tag warn">{report.editedCount} edited</span>}
+              </h3>
+              <p className="hours">
+                {report.total.toFixed(2)} <small>hrs worked</small>
+              </p>
             </div>
             <div className="totals">
               <Total value={report.ptoHours} label="PTO hrs" />
               <Total value={report.sickHours} label="Sick hrs" />
             </div>
-            <div className="bal-line">
+            <div className="muted">
               Balance left · PTO <strong>{dayWord(pto.remaining)}</strong> of {pto.granted} · Sick{' '}
               <strong>{dayWord(sick.remaining)}</strong> of {sick.granted}
             </div>
@@ -141,7 +140,7 @@ export default function ReportsTab({ admin, employees, refresh }) {
               sessions={report.sessions}
               showNotes
               action={(s) => (
-                <button className="link-btn blue" type="button" onClick={() => setEditing({ employee, punch: s })}>
+                <button className="link" type="button" onClick={() => setEditing({ employee, punch: s })}>
                   Edit
                 </button>
               )}
@@ -149,13 +148,13 @@ export default function ReportsTab({ admin, employees, refresh }) {
             <LeaveTable
               leave={report.leave}
               action={(l) => (
-                <button className="link-btn" type="button" onClick={() => removeLeave(employee, l)}>
+                <button className="link danger" type="button" onClick={() => removeLeave(employee, l)}>
                   Remove
                 </button>
               )}
             />
             {report.alsoWorkedDays > 0 && (
-              <div className="dbl-flag">
+              <div className="notice warn">
                 ⚠ {dayWord(report.alsoWorkedDays)} {report.alsoWorkedDays === 1 ? 'was' : 'were'} booked off and also
                 punched - those dates are paid twice.
               </div>

@@ -47,10 +47,9 @@ export default function PunchEditor({ admin, employees, employee, punch, onClose
   }
 
   return (
-    <Modal title="Punch" onClose={onClose} busy={busy}>
+    <Modal title={punch ? 'Edit punch' : 'Add punch'} onClose={onClose} busy={busy}>
       <form onSubmit={save}>
-        <h2>{punch ? 'Edit punch' : 'Add punch'}</h2>
-        <p className="modal-subtitle">{person && punch ? `${person.name}. ` : ''}All times are Houston time.</p>
+        <p className="lead">{person && punch ? `${person.name}. ` : ''}All times are Houston time.</p>
 
         {!punch && (
           <label className="field">
@@ -77,22 +76,22 @@ export default function PunchEditor({ admin, employees, employee, punch, onClose
           <span className="field-label">Note</span>
           <input type="text" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        {outMs > inMs && inMs > 0 && <div className="missed-preview">Shift: {shiftHours(inMs, outMs)} hrs</div>}
+        {outMs > inMs && inMs > 0 && <div className="notice info">Shift: {shiftHours(inMs, outMs)} hrs</div>}
 
         {error && (
-          <div className="form-error" role="alert">
+          <div className="notice bad" role="alert">
             {error}
           </div>
         )}
-        <div className="modal-actions">
-          <button className="btn-primary" type="submit" disabled={busy}>
+        <div className="btn-row">
+          <button className="btn primary" type="submit" disabled={busy}>
             {busy ? 'Saving…' : 'Save'}
           </button>
-          <button className="btn-cancel" type="button" disabled={busy} onClick={onClose}>
+          <button className="btn" type="button" disabled={busy} onClick={onClose}>
             Cancel
           </button>
           {punch && (
-            <button className="btn-danger" type="button" disabled={busy} onClick={remove}>
+            <button className="btn danger" type="button" disabled={busy} onClick={remove}>
               Delete
             </button>
           )}

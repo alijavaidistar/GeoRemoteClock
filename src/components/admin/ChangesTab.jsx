@@ -12,15 +12,17 @@ export default function ChangesTab() {
       .catch(() => setError('Could not load the change log. Check your internet and try again.'));
   }, []);
 
-  if (error) return <div className="form-error">{error}</div>;
-  if (!changes) return <div className="loading">Loading…</div>;
-  if (!changes.length) return <div className="empty-msg">No admin changes yet.</div>;
+  if (error) return <div className="notice bad">{error}</div>;
+  if (!changes) return <div className="empty">Loading…</div>;
+  if (!changes.length) return <div className="empty">No admin changes yet.</div>;
 
   return (
     <>
-      <div className="sess-title">Last {changes.length} admin changes</div>
-      <div className="table-wrap">
-        <table className="list">
+      <div className="block-head">
+        <h2>Latest admin changes</h2>
+      </div>
+      <div className="table-wrap panel">
+        <table>
           <thead>
             <tr>
               <th>When</th>

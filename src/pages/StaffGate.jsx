@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Splash } from '../components/Brand.jsx';
+import Gate from '../components/Gate.jsx';
 import Shell from '../components/Shell.jsx';
 import { getPinState, getUnlock, lockNow, submitPin } from '../data/pin.js';
 import { db } from '../firebase.js';
@@ -11,6 +14,7 @@ function lockedText(until) {
 
 function PinForm({ session, onUnlocked }) {
   const { employee } = session.profile;
+  const field = useRef(null);
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -42,32 +46,50 @@ function PinForm({ session, onUnlocked }) {
     }
     setPin('');
     setBusy(false);
+    field.current?.focus();
   }
 
   return (
-    <form className="login-box" onSubmit={submit}>
-      <img src="/logo-mark.png" alt="" />
-      <h2>Hi, {employee.name}</h2>
-      <p>Enter your PIN to continue.</p>
+    <form onSubmit={submit}>
+      <h1>Hi, {employee.name.split(' ')[0]}</h1>
+      <p className="lead" id="pinHelp">
+        Enter your PIN to open your clock.
+      </p>
       <input
+        ref={field}
         className="pin-input"
         type="password"
         inputMode="numeric"
-        autoComplete="off"
+        autoComplete="one-time-code"
         maxLength={8}
         aria-label="PIN"
+        aria-describedby="pinHelp"
         autoFocus
         value={pin}
         onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
       />
-      <button className="btn-primary wide" type="submit" disabled={busy || !pin}>
+      <button className="btn primary block" type="submit" disabled={busy || !pin}>
         {busy ? 'Checking…' : 'Continue'}
       </button>
       {error && (
-        <div className="form-error" role="alert">
+        <div className="notice bad" role="alert">
           {error}
         </div>
       )}
+      <p className="gate-switch">
+        Signed in as {session.profile.email}.{' '}
+        <button className="link" type="button" onClick={session.signOut}>
+          Not you?
+        </button>
+        {session.profile.isAdmin && (
+          <>
+            {' '}
+            <Link className="link" to="/admin">
+              Go to admin
+            </Link>
+          </>
+        )}
+      </p>
     </form>
   );
 }
@@ -98,18 +120,14 @@ export default function StaffGate({ session }) {
   const links = isAdmin ? [{ to: '/admin', label: 'Admin' }] : [];
 
   if (until === null) {
-    return (
-      <Shell session={session} links={links}>
-        <div className="loading">Loading…</div>
-      </Shell>
-    );
+    return <Splash />;
   }
 
   if (!until) {
     return (
-      <Shell session={session} links={links}>
+      <Gate>
         <PinForm session={session} onUnlocked={setUntil} />
-      </Shell>
+      </Gate>
     );
   }
 
@@ -118,7 +136,7 @@ export default function StaffGate({ session }) {
       session={session}
       links={links}
       actions={
-        <button className="btn-plain" type="button" onClick={lock}>
+        <button className="btn quiet" type="button" onClick={lock}>
           Lock
         </button>
       }

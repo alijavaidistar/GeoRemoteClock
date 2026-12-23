@@ -6,21 +6,24 @@ import { LeaveTable, SessionTable, Total } from '../components/Tables.jsx';
 import { cancelLeave, getBalances, listLeave } from '../data/leave.js';
 import { getOpenPunch, listPunches } from '../data/punches.js';
 import { db } from '../firebase.js';
-import { balanceOf } from '../lib/leave.js';
+import { balanceOf, leaveHours } from '../lib/leave.js';
 import { buildReport } from '../lib/report.js';
 import { officeDate, rangeFor, shortDate } from '../lib/time.js';
 
-function BalanceBox({ kind, label, balance }) {
+function Balance({ label, balance }) {
+  const share = balance.granted > 0 ? Math.max(0, Math.min(1, balance.remaining / balance.granted)) : 0;
   return (
-    <div className={`bal-box ${kind}`}>
-      <div className="bal-label">{label} remaining</div>
-      <div className="bal-num">
-        {balance.remaining}
-        <span className="unit">{balance.remaining === 1 ? 'day' : 'days'}</span>
+    <div className="balance">
+      <p className="balance-label">{label}</p>
+      <p className="balance-num">
+        {balance.remaining} <small>{balance.remaining === 1 ? 'day left' : 'days left'}</small>
+      </p>
+      <div className="meter" aria-hidden="true">
+        <span style={{ width: `${share * 100}%` }} />
       </div>
-      <div className="bal-sub">
+      <p className="muted">
         {balance.used} of {balance.granted} days used
-      </div>
+      </p>
     </div>
   );
 }
@@ -36,28 +39,37 @@ export default function StaffPage({ session, onLocked }) {
   const latest = useRef(0);
 
   const range = rangeFor(today, view.mode, view.offset);
-  const current = rangeFor(today).start;
+  const { start: periodStart, end: periodEnd } = rangeFor(today);
 
   const load = useCallback(async () => {
     const turn = ++latest.current;
     try {
       const own = { employeeId: employee.id };
-      const [open, balances, punches, leave, booked] = await Promise.all([
+      const [open, balances, punches, leave, booked, periodPunches] = await Promise.all([
         getOpenPunch(db, employee.id),
         getBalances(db, employee.id),
         listPunches(db, { ...own, start: range.start, end: range.end }),
         listLeave(db, { ...own, start: range.start, end: range.end }),
-        listLeave(db, { ...own, start: current })
+        listLeave(db, { ...own, start: periodStart }),
+        listPunches(db, { ...own, start: periodStart, end: periodEnd })
       ]);
       if (turn !== latest.current) return;
-      setData({ open, balances, booked, report: buildReport(punches, leave), start: range.start, end: range.end });
+      setData({
+        open,
+        balances,
+        booked,
+        period: buildReport(periodPunches, []),
+        report: buildReport(punches, leave),
+        start: range.start,
+        end: range.end
+      });
       setError('');
     } catch (err) {
       if (turn !== latest.current) return;
       if (err.code === 'permission-denied') onLocked();
       else setError('Could not load your hours. Check your internet and try again.');
     }
-  }, [employee.id, range.start, range.end, current, onLocked]);
+  }, [employee.id, range.start, range.end, periodStart, periodEnd, onLocked]);
 
   useEffect(() => {
     load();
@@ -75,68 +87,76 @@ export default function StaffPage({ session, onLocked }) {
     load();
   }
 
-  if (!data) return <div className="loading">{error || 'Loading…'}</div>;
+  if (!data) return <p className="empty">{error || 'Loading…'}</p>;
 
   const { report } = data;
   const ready = data.start === range.start && data.end === range.end;
-  const later = data.booked.filter((l) => l.date > rangeFor(today).end);
+  const later = data.booked.filter((l) => l.date > periodEnd);
   const cancelButton = (l) =>
     l.date >= today ? (
-      <button className="link-btn" type="button" disabled={cancelling === l.id} onClick={() => cancel(l)}>
+      <button className="link danger" type="button" disabled={cancelling === l.id} onClick={() => cancel(l)}>
         Cancel
       </button>
     ) : (
-      <span className="zero">-</span>
+      ''
     );
 
   return (
     <>
-      <PunchPanel employee={employee} open={data.open} onChanged={load} />
+      <PunchPanel employee={employee} open={data.open} period={data.period} onChanged={load} />
 
-      <div className="leave-bar">
-        <BalanceBox kind="pto" label="PTO" balance={balanceOf(data.balances, 'PTO')} />
-        <BalanceBox kind="sick" label="Sick" balance={balanceOf(data.balances, 'SICK')} />
-        <button className="request-btn" type="button" onClick={() => setRequesting(true)}>
-          + Request Time Off
-        </button>
-      </div>
-
-      <PeriodNav range={range} mode={view.mode} offset={view.offset} onChange={(mode, offset) => setView({ mode, offset })} />
-
-      {error && <div className="form-error">{error}</div>}
-
-      {ready ? (
-        <div className="emp-card">
-          <div className="emp-head">
-            <div className="emp-name">
-              {employee.name}
-              {data.open && <span className="open-badge">clocked in</span>}
-            </div>
-            <div className="emp-total">
-              {report.total.toFixed(2)}
-              <span className="unit">hrs worked</span>
-            </div>
-          </div>
-          <div className="totals">
-            <Total value={report.ptoHours} label="PTO hrs" />
-            <Total value={report.sickHours} label="Sick hrs" />
-          </div>
-          <SessionTable sessions={report.sessions} />
-          <LeaveTable leave={report.leave} action={cancelButton} />
-          {!report.sessions.length && !report.leave.length && (
-            <div className="empty-msg">No punches or time off in this range.</div>
-          )}
+      <section className="block">
+        <div className="block-head">
+          <h2>Time off</h2>
+          <button className="btn primary" type="button" onClick={() => setRequesting(true)}>
+            Request time off
+          </button>
         </div>
-      ) : (
-        <div className="loading">Loading…</div>
-      )}
-
-      {later.length > 0 && (
-        <div className="emp-card">
-          <div className="emp-name">Booked for later</div>
-          <LeaveTable leave={later.map((l) => ({ ...l, hours: l.days * 8 }))} action={cancelButton} title="" />
+        <div className="balances">
+          <Balance label="PTO" balance={balanceOf(data.balances, 'PTO')} />
+          <Balance label="Sick leave" balance={balanceOf(data.balances, 'SICK')} />
         </div>
-      )}
+        {later.length > 0 && (
+          <div className="card">
+            <h3>Booked for later</h3>
+            <LeaveTable leave={later.map((l) => ({ ...l, hours: leaveHours(l.days) }))} action={cancelButton} title="" />
+          </div>
+        )}
+      </section>
+
+      <section className="block">
+        <div className="block-head">
+          <h2>My hours</h2>
+        </div>
+        <PeriodNav
+          range={range}
+          mode={view.mode}
+          offset={view.offset}
+          onChange={(mode, offset) => setView({ mode, offset })}
+        />
+        {error && <div className="notice bad">{error}</div>}
+        {ready ? (
+          <div className="card">
+            <div className="card-head">
+              <h3>{employee.name}</h3>
+              <p className="hours">
+                {report.total.toFixed(2)} <small>hrs worked</small>
+              </p>
+            </div>
+            <div className="totals">
+              <Total value={report.ptoHours} label="PTO hrs" />
+              <Total value={report.sickHours} label="Sick hrs" />
+            </div>
+            <SessionTable sessions={report.sessions} />
+            <LeaveTable leave={report.leave} action={cancelButton} />
+            {!report.sessions.length && !report.leave.length && (
+              <p className="empty">No punches or time off in this range.</p>
+            )}
+          </div>
+        ) : (
+          <p className="empty">Loading…</p>
+        )}
+      </section>
 
       {requesting && (
         <LeaveRequest
