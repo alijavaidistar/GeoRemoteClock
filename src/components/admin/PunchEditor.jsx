@@ -7,17 +7,15 @@ import Modal from '../Modal.jsx';
 
 const DAY_MS = 86400000;
 
-export default function PunchEditor({ admin, employees, employee, punch, onClose, onSaved }) {
-  const [who, setWho] = useState(employee?.id || '');
-  const [start, setStart] = useState(punch ? msToOfficeInput(punch.inMs) : '');
-  const [end, setEnd] = useState(punch?.outMs ? msToOfficeInput(punch.outMs) : '');
-  const [note, setNote] = useState(punch?.note || '');
+export default function PunchEditor({ admin, employee, punch, onClose, onSaved }) {
+  const [start, setStart] = useState(msToOfficeInput(punch.inMs));
+  const [end, setEnd] = useState(punch.outMs ? msToOfficeInput(punch.outMs) : '');
+  const [note, setNote] = useState(punch.note || '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const person = employees.find((e) => e.id === who);
-  const inMs = punch && start === msToOfficeInput(punch.inMs) ? punch.inMs : officeInputToMs(start);
-  const outMs = punch?.outMs && end === msToOfficeInput(punch.outMs) ? punch.outMs : officeInputToMs(end);
+  const inMs = start === msToOfficeInput(punch.inMs) ? punch.inMs : officeInputToMs(start);
+  const outMs = punch.outMs && end === msToOfficeInput(punch.outMs) ? punch.outMs : officeInputToMs(end);
 
   async function run(work) {
     setBusy(true);
@@ -33,37 +31,23 @@ export default function PunchEditor({ admin, employees, employee, punch, onClose
 
   function save(e) {
     e.preventDefault();
-    if (!person) return setError('Choose an employee.');
     if (!inMs) return setError('Enter the clock-in time.');
     if (outMs && outMs <= inMs) return setError('The clock-out time has to be after the clock-in time.');
     if (outMs && outMs - inMs > DAY_MS) return setError('A shift cannot be longer than 24 hours.');
     if (Math.max(inMs, outMs) > Date.now() + 60000) return setError('That time has not happened yet.');
-    return run(() => savePunch(db, admin, person, punch || null, { inMs, outMs, note: note.trim() }));
+    return run(() => savePunch(db, admin, employee, punch, { inMs, outMs, note: note.trim() }));
   }
 
   function remove() {
-    if (!window.confirm(`Delete this punch for ${person.name}? This cannot be undone.`)) return;
-    run(() => deletePunch(db, admin, person, punch));
+    if (!window.confirm(`Delete this punch for ${employee.name}? This cannot be undone.`)) return;
+    run(() => deletePunch(db, admin, employee, punch));
   }
 
   return (
-    <Modal title={punch ? 'Edit punch' : 'Add punch'} onClose={onClose} busy={busy}>
+    <Modal title="Edit punch" onClose={onClose} busy={busy}>
       <form onSubmit={save}>
-        <p className="lead">{person && punch ? `${person.name}. ` : ''}All times are Houston time.</p>
+        <p className="lead">{employee.name}. All times are Houston time.</p>
 
-        {!punch && (
-          <label className="field">
-            <span className="field-label">Employee</span>
-            <select value={who} onChange={(e) => setWho(e.target.value)}>
-              <option value="">Choose…</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label className="field">
           <span className="field-label">Clock in</span>
           <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
@@ -90,11 +74,9 @@ export default function PunchEditor({ admin, employees, employee, punch, onClose
           <button className="btn" type="button" disabled={busy} onClick={onClose}>
             Cancel
           </button>
-          {punch && (
-            <button className="btn danger" type="button" disabled={busy} onClick={remove}>
-              Delete
-            </button>
-          )}
+          <button className="btn danger" type="button" disabled={busy} onClick={remove}>
+            Delete
+          </button>
         </div>
       </form>
     </Modal>

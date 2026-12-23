@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { addLeaveDay, deleteLeaveDay } from '../../data/admin.js';
 import { listLeave } from '../../data/leave.js';
 import { db } from '../../firebase.js';
+import { LEAVE_LABEL, LEAVE_TYPES } from '../../lib/leave.js';
 import { isYmd, officeDate, shortDate } from '../../lib/time.js';
 import { LeavePill } from '../Tables.jsx';
 
@@ -48,7 +49,7 @@ export default function TimeOffTab({ admin, employees, refresh }) {
 
   function remove(day) {
     const person = employees.find((x) => x.id === day.employeeId) || { id: day.employeeId, name: '' };
-    if (!window.confirm(`Remove ${day.type} on ${shortDate(day.date)} for ${person.name}?`)) return;
+    if (!window.confirm(`Remove ${LEAVE_LABEL[day.type]} on ${shortDate(day.date)} for ${person.name}?`)) return;
     run(() => deleteLeaveDay(db, admin, person, day));
   }
 
@@ -69,8 +70,11 @@ export default function TimeOffTab({ admin, employees, refresh }) {
           </select>
           <input aria-label="Date" type="date" value={form.date} onChange={set('date')} />
           <select aria-label="Type" value={form.type} onChange={set('type')}>
-            <option value="PTO">PTO</option>
-            <option value="SICK">Sick</option>
+            {LEAVE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {LEAVE_LABEL[type]}
+              </option>
+            ))}
           </select>
           <select aria-label="Length" value={form.days} onChange={set('days')}>
             <option value="1">Full day</option>
@@ -80,7 +84,7 @@ export default function TimeOffTab({ admin, employees, refresh }) {
             {busy ? 'Saving…' : 'Add'}
           </button>
         </form>
-        <p className="muted">Any date works here, including past days. The balance is updated for you.</p>
+        <p className="muted">Any date works here, including past days. PTO and sick days update the balance. Unpaid time off and travel do not.</p>
         {error && (
           <div className="notice bad" role="alert">
             {error}

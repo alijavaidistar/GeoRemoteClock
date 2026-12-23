@@ -158,12 +158,21 @@ describe('leave', () => {
     expect(checkLeave({ ...base, start: '2026-12-26', end: '2026-12-27' }).error).toMatch(/weekend/);
     expect(checkLeave({ ...base, end: '2026-12-27' }).error).toMatch(/before the first day/);
     expect(checkLeave({ ...base, start: '2026-02-30' }).error).toMatch(/valid date/);
-    expect(checkLeave({ ...base, type: 'OTHER' }).error).toMatch(/Choose PTO/);
+    expect(checkLeave({ ...base, type: 'OTHER' }).error).toMatch(/Choose a type/);
     expect(checkLeave({ ...base, end: '2026-12-31' }).error).toMatch(/you have 3 days and this needs 4 days/);
-    expect(checkLeave({ ...base, taken: { '2026-12-29': 'SICK' } }).error).toMatch(/already booked as SICK/);
+    expect(checkLeave({ ...base, taken: { '2026-12-29': 'SICK' } }).error).toMatch(/already booked as Sick leave/);
     expect(checkLeave({ ...base, balances: {} }).error).toMatch(/allocated/);
     expect(checkLeave({ ...base, end: '2027-03-01', balances: { ptoGranted: 90 } }).error).toMatch(/at most 30/);
     expect(checkLeave({ ...base, start: '2027-12-27', end: '2027-12-27' }).error).toMatch(/year ahead/);
+  });
+
+  test('unpaid time off and travel need no balance but keep the date rules', () => {
+    for (const type of ['UNPAID', 'TRAVEL']) {
+      const free = { ...base, type, balances: {}, end: '2027-01-15' };
+      expect(checkLeave(free).dates).toHaveLength(15);
+      expect(checkLeave({ ...free, start: '2026-12-22' }).error).toMatch(/today or a future day/);
+      expect(checkLeave({ ...free, taken: { '2026-12-28': 'TRAVEL' } }).error).toMatch(/already booked as Travel/);
+    }
   });
 });
 
@@ -189,6 +198,14 @@ describe('reports', () => {
     expect(r.sessions.map((s) => s.id)).toEqual(['a', 'c', 'b']);
     expect(r.leave.map((l) => l.id)).toEqual(['l1', 'l2']);
     expect(workedOnDate(r.sessions, '2026-12-23')).toBe(11.5);
+  });
+
+  test('unpaid time off and travel count days, add no hours and are not paid twice', () => {
+    const r = buildReport(punches, [
+      { id: 't', date: '2026-12-23', type: 'TRAVEL', days: 1 },
+      { id: 'u', date: '2026-12-29', type: 'UNPAID', days: 0.5 }
+    ]);
+    expect(r).toMatchObject({ total: 11.5, ptoHours: 0, sickHours: 0, travelDays: 1, unpaidDays: 0.5, alsoWorkedDays: 0 });
   });
 
   test('empty report', () => {

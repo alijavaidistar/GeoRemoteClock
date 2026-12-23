@@ -4,7 +4,7 @@ import { listLeave } from '../../data/leave.js';
 import { listPunches } from '../../data/punches.js';
 import { db } from '../../firebase.js';
 import { reportRows, saveFile, toCsv } from '../../lib/download.js';
-import { balanceOf, dayWord } from '../../lib/leave.js';
+import { balanceOf, dayWord, LEAVE_LABEL, usesBalance } from '../../lib/leave.js';
 import { buildReport } from '../../lib/report.js';
 import { officeDate, rangeFor, round2 } from '../../lib/time.js';
 import PeriodNav from '../PeriodNav.jsx';
@@ -58,7 +58,7 @@ export default function ReportsTab({ admin, employees, refresh }) {
   }, [load, refresh]);
 
   async function removeLeave(employee, day) {
-    if (!window.confirm(`Remove ${day.type} on ${day.date} for ${employee.name}? The day goes back to their balance.`)) return;
+    if (!window.confirm(`Remove ${LEAVE_LABEL[day.type]} on ${day.date} for ${employee.name}?${usesBalance(day.type) ? ' The day goes back to their balance.' : ''}`)) return;
     try {
       await deleteLeaveDay(db, admin, employee, day);
     } catch {
@@ -81,9 +81,6 @@ export default function ReportsTab({ admin, employees, refresh }) {
   return (
     <>
       <PeriodNav range={range} mode={view.mode} offset={view.offset} onChange={(mode, offset) => setView({ mode, offset })}>
-        <button className="btn" type="button" onClick={() => setEditing({})}>
-          Add punch
-        </button>
         <button
           className="btn"
           type="button"
@@ -108,6 +105,8 @@ export default function ReportsTab({ admin, employees, refresh }) {
           <Stat value={sum('total')} label="Hours worked" />
           <Stat value={sum('ptoHours')} label="PTO hours" />
           <Stat value={sum('sickHours')} label="Sick hours" />
+          <Stat value={Number(sum('unpaidDays'))} label="Unpaid days" />
+          <Stat value={Number(sum('travelDays'))} label="Travel days" />
           <Stat value={employees.filter((e) => e.openPunchId).length} label="Clocked in now" />
           <Stat value={people.reduce((n, p) => n + p.report.editedCount, 0)} label="Edited punches" />
         </div>
@@ -131,6 +130,8 @@ export default function ReportsTab({ admin, employees, refresh }) {
             <div className="totals">
               <Total value={report.ptoHours} label="PTO hrs" />
               <Total value={report.sickHours} label="Sick hrs" />
+              {report.unpaidDays > 0 && <Total value={report.unpaidDays} label="Unpaid days" digits={1} />}
+              {report.travelDays > 0 && <Total value={report.travelDays} label="Travel days" digits={1} />}
             </div>
             <div className="muted">
               Balance left · PTO <strong>{dayWord(pto.remaining)}</strong> of {pto.granted} · Sick{' '}
@@ -166,7 +167,6 @@ export default function ReportsTab({ admin, employees, refresh }) {
       {editing && (
         <PunchEditor
           admin={admin}
-          employees={employees}
           employee={editing.employee}
           punch={editing.punch}
           onClose={() => setEditing(null)}

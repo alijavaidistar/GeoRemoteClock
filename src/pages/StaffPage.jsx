@@ -113,7 +113,7 @@ function StaffClock({ session }) {
         <div className="block-head">
           <h2>Time off</h2>
           <button className="btn primary" type="button" onClick={() => setRequesting(true)}>
-            Request time off
+            Request time off or travel
           </button>
         </div>
         <div className="balances">
@@ -123,7 +123,7 @@ function StaffClock({ session }) {
         {later.length > 0 && (
           <div className="card">
             <h3>Booked for later</h3>
-            <LeaveTable leave={later.map((l) => ({ ...l, hours: leaveHours(l.days) }))} action={cancelButton} title="" />
+            <LeaveTable leave={later.map((l) => ({ ...l, hours: leaveHours(l.type, l.days) }))} action={cancelButton} title="" />
           </div>
         )}
       </section>
@@ -150,6 +150,8 @@ function StaffClock({ session }) {
             <div className="totals">
               <Total value={report.ptoHours} label="PTO hrs" />
               <Total value={report.sickHours} label="Sick hrs" />
+              {report.unpaidDays > 0 && <Total value={report.unpaidDays} label="Unpaid days" digits={1} />}
+              {report.travelDays > 0 && <Total value={report.travelDays} label="Travel days" digits={1} />}
             </div>
             <SessionTable sessions={report.sessions} />
             <LeaveTable leave={report.leave} action={cancelButton} />

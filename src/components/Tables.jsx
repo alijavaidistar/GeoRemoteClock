@@ -1,14 +1,16 @@
-export function Total({ value, label }) {
+import { dayWord, LEAVE_TAG, usesBalance } from '../lib/leave.js';
+
+export function Total({ value, label, digits = 2 }) {
   return (
     <div className="tot">
-      <div className={`tot-num ${value ? '' : 'zero'}`}>{value.toFixed(2)}</div>
+      <div className={`tot-num ${value ? '' : 'zero'}`}>{value.toFixed(digits)}</div>
       <div className="tot-label">{label}</div>
     </div>
   );
 }
 
 export function LeavePill({ type }) {
-  return <span className={`tag ${type === 'PTO' ? 'pto' : 'sick'}`}>{type}</span>;
+  return <span className={`tag ${type.toLowerCase()}`}>{LEAVE_TAG[type]}</span>;
 }
 
 export function SessionTable({ sessions, showNotes, action }) {
@@ -61,7 +63,7 @@ export function LeaveTable({ leave, action, title = 'Time off' }) {
             <tr>
               <th>Date</th>
               <th>Type</th>
-              <th>Hours</th>
+              <th>Length</th>
               {action && <th className="no-print" aria-label="Actions" />}
             </tr>
           </thead>
@@ -73,7 +75,7 @@ export function LeaveTable({ leave, action, title = 'Time off' }) {
                   <LeavePill type={l.type} />
                   {l.alsoWorked && <span className="tag warn">also worked</span>}
                 </td>
-                <td>{l.hours.toFixed(2)}</td>
+                <td>{usesBalance(l.type) ? `${l.hours.toFixed(2)} hrs` : dayWord(l.days)}</td>
                 {action && <td className="no-print">{action(l)}</td>}
               </tr>
             ))}

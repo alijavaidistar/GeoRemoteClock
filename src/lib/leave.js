@@ -1,7 +1,13 @@
 import { HOURS_PER_LEAVE_DAY, MAX_LEAVE_DAYS_PER_REQUEST, MAX_PTO_DAYS_AHEAD } from '../config.js';
 import { addDays, countWeekendDays, isYmd, rangeFor, round2, weekdaysBetween } from './time.js';
 
-export const LEAVE_LABEL = { PTO: 'PTO', SICK: 'Sick leave' };
+export const LEAVE_TYPES = ['PTO', 'SICK', 'UNPAID', 'TRAVEL'];
+export const LEAVE_LABEL = { PTO: 'PTO', SICK: 'Sick leave', UNPAID: 'Unpaid time off', TRAVEL: 'Travel' };
+export const LEAVE_TAG = { PTO: 'PTO', SICK: 'Sick', UNPAID: 'Unpaid', TRAVEL: 'Travel' };
+
+export function usesBalance(type) {
+  return type === 'PTO' || type === 'SICK';
+}
 
 export function dayWord(n) {
   const v = round2(n);
@@ -14,8 +20,8 @@ export function balanceOf(balances, type) {
   return { granted, used, remaining: round2(granted - used) };
 }
 
-export function leaveHours(days) {
-  return round2(days * HOURS_PER_LEAVE_DAY);
+export function leaveHours(type, days) {
+  return usesBalance(type) ? round2(days * HOURS_PER_LEAVE_DAY) : 0;
 }
 
 export function leaveWindow(type, today) {
@@ -25,7 +31,7 @@ export function leaveWindow(type, today) {
 }
 
 export function checkLeave({ type, start, end, today, taken, balances }) {
-  if (type !== 'PTO' && type !== 'SICK') return { error: 'Choose PTO or Sick leave.' };
+  if (!LEAVE_TYPES.includes(type)) return { error: 'Choose a type.' };
   const last = end || start;
   if (!isYmd(start) || !isYmd(last)) return { error: 'Pick a valid date.' };
   if (last < start) return { error: 'The last day is before the first day.' };
@@ -39,11 +45,11 @@ export function checkLeave({ type, start, end, today, taken, balances }) {
       error: `Sick leave only goes back to the start of this pay period (${window.min}). Ask an admin for anything earlier.`
     };
   }
-  if (type === 'PTO' && start < window.min) {
-    return { error: 'PTO can only be booked for today or a future day.' };
+  if (type !== 'SICK' && start < window.min) {
+    return { error: `${LEAVE_LABEL[type]} can only be booked for today or a future day.` };
   }
-  if (type === 'PTO' && last > window.max) {
-    return { error: 'PTO can only be booked up to a year ahead.' };
+  if (type !== 'SICK' && last > window.max) {
+    return { error: `${LEAVE_LABEL[type]} can only be booked up to a year ahead.` };
   }
 
   const dates = weekdaysBetween(start, last);
@@ -55,7 +61,9 @@ export function checkLeave({ type, start, end, today, taken, balances }) {
   }
 
   const clash = dates.find((d) => taken?.[d]);
-  if (clash) return { error: `${clash} is already booked as ${taken[clash]}.` };
+  if (clash) return { error: `${clash} is already booked as ${LEAVE_LABEL[taken[clash]]}.` };
+  const result = { dates, skippedWeekend: countWeekendDays(start, last) };
+  if (!usesBalance(type)) return result;
 
   const balance = balanceOf(balances, type);
   if (balance.granted <= 0) {
@@ -67,5 +75,5 @@ export function checkLeave({ type, start, end, today, taken, balances }) {
     };
   }
 
-  return { dates, skippedWeekend: countWeekendDays(start, last) };
+  return result;
 }

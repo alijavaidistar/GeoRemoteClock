@@ -2,6 +2,7 @@ import {
   collection, doc, getDoc, getDocs, orderBy, query, runTransaction, serverTimestamp, where
 } from 'firebase/firestore';
 import { LEAVE_BATCH_DAYS } from '../config.js';
+import { usesBalance } from '../lib/leave.js';
 import { round2 } from '../lib/time.js';
 
 export const usedField = (type) => (type === 'PTO' ? 'ptoUsed' : 'sickUsed');
@@ -35,16 +36,18 @@ function bookBatch(db, employeeId, email, type, dates) {
   const balanceRef = doc(db, 'balances', employeeId);
   const field = usedField(type);
   return runTransaction(db, async (tx) => {
-    const balance = (await tx.get(balanceRef)).data();
-    tx.update(balanceRef, {
-      [field]: round2(balance[field] + dates.length),
-      lastChange: {
-        action: 'book',
-        type,
-        ids: dates.map((d) => leaveIdOf(employeeId, d)),
-        at: serverTimestamp()
-      }
-    });
+    if (usesBalance(type)) {
+      const balance = (await tx.get(balanceRef)).data();
+      tx.update(balanceRef, {
+        [field]: round2(balance[field] + dates.length),
+        lastChange: {
+          action: 'book',
+          type,
+          ids: dates.map((d) => leaveIdOf(employeeId, d)),
+          at: serverTimestamp()
+        }
+      });
+    }
     dates.forEach((date) => {
       tx.set(doc(db, 'leave', leaveIdOf(employeeId, date)), {
         employeeId,
@@ -78,12 +81,14 @@ export function cancelLeave(db, employeeId, leaveId) {
   const leaveRef = doc(db, 'leave', leaveId);
   return runTransaction(db, async (tx) => {
     const day = (await tx.get(leaveRef)).data();
-    const balance = (await tx.get(balanceRef)).data();
-    const field = usedField(day.type);
-    tx.update(balanceRef, {
-      [field]: Math.max(0, balance[field] - day.days),
-      lastChange: { action: 'cancel', type: day.type, ids: [leaveId], at: serverTimestamp() }
-    });
+    if (usesBalance(day.type)) {
+      const balance = (await tx.get(balanceRef)).data();
+      const field = usedField(day.type);
+      tx.update(balanceRef, {
+        [field]: Math.max(0, balance[field] - day.days),
+        lastChange: { action: 'cancel', type: day.type, ids: [leaveId], at: serverTimestamp() }
+      });
+    }
     tx.delete(leaveRef);
   });
 }

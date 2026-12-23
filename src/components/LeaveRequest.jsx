@@ -1,9 +1,16 @@
 import { useState } from 'react';
 import { bookLeave } from '../data/leave.js';
 import { db } from '../firebase.js';
-import { balanceOf, checkLeave, dayWord, LEAVE_LABEL, leaveWindow } from '../lib/leave.js';
+import { balanceOf, checkLeave, dayWord, LEAVE_LABEL, LEAVE_TYPES, leaveWindow, usesBalance } from '../lib/leave.js';
 import { shortDate } from '../lib/time.js';
 import Modal, { Result } from './Modal.jsx';
+
+function typeHint(type, balances) {
+  if (type === 'UNPAID') return 'Not paid, and not taken from your PTO.';
+  if (type === 'TRAVEL') return 'Shows that you are traveling for work. Not taken from your PTO.';
+  const { remaining, granted } = balanceOf(balances, type);
+  return `${remaining} of ${dayWord(granted)} left.`;
+}
 
 export default function LeaveRequest({ employeeId, email, today, balances, booked, onClose, onChanged }) {
   const [type, setType] = useState('PTO');
@@ -42,7 +49,7 @@ export default function LeaveRequest({ employeeId, email, today, balances, booke
     setBusy(false);
     if (result.booked.length) onChanged();
     if (result.error && !result.booked.length) {
-      setError('Could not save those days, so nothing was charged. Please try again.');
+      setError('Could not save those days, so nothing was booked. Please try again.');
       return;
     }
     setDone({ ...result, skippedWeekend: check.skippedWeekend, asked: check.dates.length, left: before - result.booked.length });
@@ -60,31 +67,35 @@ export default function LeaveRequest({ employeeId, email, today, balances, booke
           {skippedWeekend > 0 && ` (${skippedWeekend} weekend ${skippedWeekend === 1 ? 'day' : 'days'} skipped)`}
           <br />
           {days.length < asked
-            ? `${dayWord(asked - days.length)} could not be saved and was not charged. Please request the rest again.`
-            : `${dayWord(left)} left.`}
+            ? `${dayWord(asked - days.length)} could not be saved. Please request the rest again.`
+            : usesBalance(type) && `${dayWord(left)} left.`}
         </Result>
       </Modal>
     );
   }
 
   return (
-    <Modal title="Request time off" onClose={onClose} busy={busy}>
+    <Modal title="Request time off or travel" onClose={onClose} busy={busy}>
       <form onSubmit={submit}>
-        <p className="lead">Only Monday to Friday counts. Weekends are never charged.</p>
+        <p className="lead">Only Monday to Friday counts. Weekends are skipped.</p>
 
-        <span className="field-label">Type</span>
-        <div className="type-row">
-          <button type="button" className={`type-btn ${type === 'PTO' ? 'active' : ''}`} onClick={() => pickType('PTO')}>
-            PTO
-          </button>
-          <button
-            type="button"
-            className={`type-btn sick ${type === 'SICK' ? 'active' : ''}`}
-            onClick={() => pickType('SICK')}
-          >
-            Sick leave
-          </button>
+        <span className="field-label" id="leaveType">
+          Type
+        </span>
+        <div className="type-row" role="group" aria-labelledby="leaveType">
+          {LEAVE_TYPES.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className={`type-btn ${type === key ? 'active' : ''}`}
+              aria-pressed={type === key}
+              onClick={() => pickType(key)}
+            >
+              {LEAVE_LABEL[key]}
+            </button>
+          ))}
         </div>
+        <p className="type-hint">{typeHint(type, balances)}</p>
 
         <div className="date-row">
           <label className="date-col">

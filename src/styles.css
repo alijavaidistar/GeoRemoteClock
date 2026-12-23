@@ -146,8 +146,8 @@ small { font-size: inherit; }
 .tot-num { font-weight: 640; font-variant-numeric: tabular-nums; }
 .tot-num.zero, .zero { color: var(--field); }
 .tot-label { font-size: 0.92rem; color: var(--muted); }
-.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-.stat { padding: 14px 16px; }
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat { padding: 14px 13px; }
 .stat-num { font-size: 1.65rem; font-weight: 660; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat-label { font-size: 0.9rem; color: var(--muted); }
 
@@ -169,6 +169,8 @@ td.note-cell { white-space: normal; min-width: 220px; font-size: 0.9rem; color: 
 .tag.on { background: var(--green-wash); color: var(--green); }
 .tag.warn { background: var(--amber-wash); color: #5c3800; }
 .tag.pto { background: var(--blue-wash); color: var(--blue-deep); }
+.tag.unpaid { background: #e5e8ed; color: #424c5b; }
+.tag.travel { background: #dff0f1; color: #0f5560; }
 .tag.sick { background: var(--red-wash); color: var(--red); }
 
 .tabs { display: flex; gap: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--line); overflow-x: auto; }
@@ -197,11 +199,11 @@ td.note-cell { white-space: normal; min-width: 220px; font-size: 0.9rem; color: 
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .check { display: flex; align-items: center; gap: 10px; }
 .check input { width: 20px; height: 20px; accent-color: var(--blue); }
-.type-row, .date-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.type-row { margin-bottom: 16px; }
-.type-btn { flex: 1; min-height: 48px; border: 1px solid var(--field); border-radius: 8px; background: var(--white); font-weight: 620; }
+.type-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.type-hint { margin: 9px 0 16px; font-size: 0.92rem; color: var(--muted); }
+.date-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.type-btn { min-height: 48px; border: 1px solid var(--field); border-radius: 8px; background: var(--white); font-weight: 620; }
 .type-btn.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
-.type-btn.sick.active { background: var(--red); border-color: var(--red); }
 .date-col { flex: 1; min-width: 160px; }
 .tz-hint { margin: 5px 0 16px; font-size: 0.9rem; color: var(--muted); }
 .tz-hint.changed { color: var(--amber); }

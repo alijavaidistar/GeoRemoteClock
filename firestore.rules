@@ -223,7 +223,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['employeeId', 'date', 'type', 'days', 'note', 'bookedAt', 'bookedBy'])
           && d.employeeId is string
           && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-          && d.type in ['PTO', 'SICK']
+          && d.type in ['PTO', 'SICK', 'UNPAID', 'TRAVEL']
           && d.days is number
           && d.days > 0
           && d.days <= 1
@@ -232,32 +232,38 @@ service cloud.firestore {
 
       function dateAllowed(type, day) {
         return day.dayOfWeek() <= 5
-          && (type == 'PTO'
-            ? day >= officeDay(6) && day <= officeDay(5) + duration.value(365, 'd')
-            : day <= officeDay(5) && day >= periodStart());
+          && (type == 'SICK'
+            ? day <= officeDay(5) && day >= periodStart()
+            : day >= officeDay(6) && day <= officeDay(5) + duration.value(365, 'd'));
+      }
+
+      function usesBalance(type) {
+        return type in ['PTO', 'SICK'];
+      }
+
+      function inBalance(id, type, action) {
+        let c = balanceChange(id);
+        return c.at == request.time
+          && c.action == action
+          && c.type == type
+          && leaveId in c.ids;
       }
 
       function booksDay() {
         let d = request.resource.data;
-        let c = balanceChange(d.employeeId);
         return isEmployee(d.employeeId)
           && d.days == 1
           && d.bookedAt == request.time
           && d.bookedBy == myEmail()
           && dateAllowed(d.type, dayOf(d.date))
-          && c.at == request.time
-          && c.action == 'book'
-          && c.type == d.type
-          && leaveId in c.ids;
+          && (!usesBalance(d.type) || inBalance(d.employeeId, d.type, 'book'));
       }
 
       function cancelsDay() {
-        let c = balanceChange(resource.data.employeeId);
+        let d = resource.data;
         return isEmployee(resource.data.employeeId)
           && dayOf(resource.data.date) >= officeDay(6)
-          && c.at == request.time
-          && c.action == 'cancel'
-          && leaveId in c.ids;
+          && (!usesBalance(d.type) || inBalance(d.employeeId, d.type, 'cancel'));
       }
 
       allow read: if isAdmin() || canReadOwn();

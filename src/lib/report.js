@@ -1,4 +1,4 @@
-import { leaveHours } from './leave.js';
+import { leaveHours, usesBalance } from './leave.js';
 import { shiftHours } from './punch.js';
 import { officeDate, officeTime, round2 } from './time.js';
 
@@ -22,10 +22,10 @@ export function buildReport(punches, leave) {
   const daysOff = leave
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((l) => ({ ...l, hours: leaveHours(l.days), alsoWorked: workedOn.has(l.date) }));
+    .map((l) => ({ ...l, hours: leaveHours(l.type, l.days), alsoWorked: usesBalance(l.type) && workedOn.has(l.date) }));
 
-  const sumLeave = (type) =>
-    round2(daysOff.filter((l) => l.type === type).reduce((n, l) => n + l.hours, 0));
+  const sumLeave = (type, key) =>
+    round2(daysOff.filter((l) => l.type === type).reduce((n, l) => n + l[key], 0));
 
   return {
     sessions,
@@ -34,8 +34,10 @@ export function buildReport(punches, leave) {
     open: sessions.some((s) => s.hours === null),
     editedCount: sessions.filter((s) => s.edited).length,
     alsoWorkedDays: daysOff.filter((l) => l.alsoWorked).length,
-    ptoHours: sumLeave('PTO'),
-    sickHours: sumLeave('SICK')
+    ptoHours: sumLeave('PTO', 'hours'),
+    sickHours: sumLeave('SICK', 'hours'),
+    unpaidDays: sumLeave('UNPAID', 'days'),
+    travelDays: sumLeave('TRAVEL', 'days')
   };
 }
 

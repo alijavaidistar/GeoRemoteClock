@@ -7,7 +7,7 @@ Time clock for Geometris staff. React pages, Firebase sign-in, and a Firestore d
 | Command | What it does |
 |---|---|
 | `npm install` | Installs everything the app needs |
-| `npm run local` | Runs the app at http://localhost:5180 with made-up people and a local test database |
+| `npm run local` | Runs a demo at http://localhost:5180 with made-up people. Other devices on the same network can open it too |
 | `npm test` | Tests the dates, hours and leave rules |
 | `npm run test:rules` | Tests the database security rules |
 | `npm run build` | Builds the site into `dist` |

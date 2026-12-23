@@ -2,6 +2,18 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.5.0 - 2026-12-23
+
+More kinds of time off, and a demo other devices can open. Tested on a local computer only, not online yet.
+
+### Added
+- Unpaid time off and Travel, next to PTO and Sick leave. They do not use the PTO or sick balance and add no paid hours
+- Unpaid days and travel days in the admin reports and the Excel download
+- The local demo can be opened from other devices on the same network
+
+### Removed
+- Add punch button on the admin page. Admins can still edit or delete a punch
+
 ## 0.4.0 - 2026-12-23
 
 One registration form for admins. Tested on a local computer only, not online yet.

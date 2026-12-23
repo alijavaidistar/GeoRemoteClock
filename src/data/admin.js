@@ -3,6 +3,7 @@ import {
   Timestamp, writeBatch
 } from 'firebase/firestore';
 import { COMPANY_DOMAIN } from '../config.js';
+import { LEAVE_LABEL, usesBalance } from '../lib/leave.js';
 import { officeDate, officeTime, round2 } from '../lib/time.js';
 import { leaveIdOf, usedField } from './leave.js';
 
@@ -137,7 +138,7 @@ export async function updateEmployee(db, admin, before, wanted) {
 }
 
 export function savePunch(db, admin, employee, before, { inMs, outMs, note }) {
-  const ref = before ? doc(db, 'punches', before.id) : doc(collection(db, 'punches'));
+  const ref = doc(db, 'punches', before.id);
   const statusRef = doc(db, 'status', employee.id);
   return runTransaction(db, async (tx) => {
     const openId = (await tx.get(statusRef)).data()?.openPunchId || null;
@@ -155,9 +156,8 @@ export function savePunch(db, admin, employee, before, { inMs, outMs, note }) {
     if (!outMs || openId === ref.id) {
       tx.set(statusRef, { openPunchId: outMs ? null : ref.id, updatedAt: serverTimestamp() });
     }
-    const was = before ? `${whenText(before.inMs)} to ${whenText(before.outMs)} -> ` : '';
-    log(tx, db, admin, before ? 'Changed punch' : 'Added punch', employee,
-      `${was}${whenText(inMs)} to ${whenText(outMs)}`);
+    log(tx, db, admin, 'Changed punch', employee,
+      `${whenText(before.inMs)} to ${whenText(before.outMs)} -> ${whenText(inMs)} to ${whenText(outMs)}`);
   });
 }
 
@@ -179,8 +179,10 @@ export function addLeaveDay(db, admin, employee, { date, type, days }) {
   const field = usedField(type);
   return runTransaction(db, async (tx) => {
     if ((await tx.get(leaveRef)).exists()) throw new Error(`${date} is already booked off.`);
-    const used = (await tx.get(balanceRef)).data()?.[field] || 0;
-    tx.set(balanceRef, { [field]: round2(used + days) }, { merge: true });
+    if (usesBalance(type)) {
+      const used = (await tx.get(balanceRef)).data()?.[field] || 0;
+      tx.set(balanceRef, { [field]: round2(used + days) }, { merge: true });
+    }
     tx.set(leaveRef, {
       employeeId: employee.id,
       date,
@@ -190,7 +192,7 @@ export function addLeaveDay(db, admin, employee, { date, type, days }) {
       bookedAt: serverTimestamp(),
       bookedBy: admin
     });
-    log(tx, db, admin, 'Added time off', employee, `${date} ${type} ${days} day`);
+    log(tx, db, admin, 'Added time off', employee, `${date} ${LEAVE_LABEL[type]} ${days} day`);
   });
 }
 
@@ -198,10 +200,12 @@ export function deleteLeaveDay(db, admin, employee, leave) {
   const balanceRef = doc(db, 'balances', employee.id);
   const field = usedField(leave.type);
   return runTransaction(db, async (tx) => {
-    const used = (await tx.get(balanceRef)).data()?.[field] || 0;
-    tx.set(balanceRef, { [field]: round2(Math.max(0, used - leave.days)) }, { merge: true });
+    if (usesBalance(leave.type)) {
+      const used = (await tx.get(balanceRef)).data()?.[field] || 0;
+      tx.set(balanceRef, { [field]: round2(Math.max(0, used - leave.days)) }, { merge: true });
+    }
     tx.delete(doc(db, 'leave', leave.id));
-    log(tx, db, admin, 'Removed time off', employee, `${leave.date} ${leave.type} ${leave.days} day`);
+    log(tx, db, admin, 'Removed time off', employee, `${leave.date} ${LEAVE_LABEL[leave.type]} ${leave.days} day`);
   });
 }
 

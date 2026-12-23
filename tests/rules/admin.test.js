@@ -45,22 +45,31 @@ describe('admin', () => {
     expect((await listPeople(boss())).find((e) => e.id === AMY).balances.ptoGranted).toBe(15);
   });
 
-  test('edit, add and delete punches, keeping the open shift right', async () => {
+  test('edit and delete punches, keeping the open shift right', async () => {
     const person = { id: AMY, name: 'Amy' };
     await openShift(AMY, 'p1', ago(5 * HOUR));
     const before = { id: 'p1', inMs: Date.now() - 5 * HOUR, outMs: 0 };
     await assertFails(savePunch(boss(), ADMIN, person, before, { inMs: 2000, outMs: 1000 }));
-    await expect(savePunch(boss(), ADMIN, person, null, { inMs: 1000, outMs: 0 })).rejects.toThrow(/open shift/);
-    await savePunch(boss(), ADMIN, person, before, { inMs: before.inMs, outMs: before.inMs + HOUR, note: '' });
+    const closed = { id: 'p1', inMs: before.inMs, outMs: before.inMs + HOUR, note: '' };
+    await savePunch(boss(), ADMIN, person, before, closed);
     expect(await getOpenPunch(boss(), AMY)).toBe(null);
-    await savePunch(boss(), ADMIN, person, null, { inMs: Date.now() - HOUR, outMs: 0, note: '' });
-    const open = await getOpenPunch(boss(), AMY);
-    expect(open.edited).toBe(true);
-    await deletePunch(boss(), ADMIN, person, open);
+    const second = await clockIn(amy(), AMY);
+    await expect(savePunch(boss(), ADMIN, person, closed, { ...closed, outMs: 0 })).rejects.toThrow(/open shift/);
+    await deletePunch(boss(), ADMIN, person, second);
     expect(await getOpenPunch(boss(), AMY)).toBe(null);
-    await assertSucceeds(clockIn(amy(), AMY));
+    await savePunch(boss(), ADMIN, person, closed, { ...closed, outMs: 0 });
+    expect(await getOpenPunch(boss(), AMY)).toMatchObject({ id: 'p1', edited: true });
     expect((await listChanges(boss())).map((c) => c.action).sort())
-      .toEqual(['Added punch', 'Changed punch', 'Deleted punch']);
+      .toEqual(['Changed punch', 'Changed punch', 'Deleted punch']);
+  });
+
+  test('admins can add travel for a past day without changing the balance', async () => {
+    const person = { id: AMY, name: 'Amy' };
+    const date = addDays(today, -10);
+    await addLeaveDay(boss(), ADMIN, person, { date, type: 'TRAVEL', days: 1 });
+    const [day] = await listLeave(boss(), { start: date, end: date });
+    await deleteLeaveDay(boss(), ADMIN, person, day);
+    expect(await getBalances(boss(), AMY)).toMatchObject({ ptoUsed: 0, sickUsed: 0 });
   });
 
   test('add and remove time off, including a half day in the past', async () => {

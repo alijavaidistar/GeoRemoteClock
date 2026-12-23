@@ -1,3 +1,5 @@
+import { LEAVE_LABEL } from './leave.js';
+
 function safeCell(value) {
   let text = String(value ?? '');
   if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = `'${text}`;
@@ -9,12 +11,12 @@ export function toCsv(rows) {
 }
 
 export function reportRows(people) {
-  const rows = [['Employee', 'Date', 'Type', 'Clock In', 'Clock Out', 'Hours', 'Note']];
+  const rows = [['Employee', 'Date', 'Type', 'Clock In', 'Clock Out', 'Hours', 'Days off', 'Note']];
   people.forEach(({ employee, report }) => {
     report.sessions.forEach((s) =>
-      rows.push([employee.name, s.date, 'Worked', s.in, s.out || 'still in', s.hours ?? '', s.note])
+      rows.push([employee.name, s.date, 'Worked', s.in, s.out || 'still in', s.hours ?? '', '', s.note])
     );
-    report.leave.forEach((l) => rows.push([employee.name, l.date, l.type, '', '', l.hours, l.note || '']));
+    report.leave.forEach((l) => rows.push([employee.name, l.date, LEAVE_LABEL[l.type], '', '', l.hours, l.days, l.note || '']));
   });
   return rows;
 }
