@@ -3,7 +3,7 @@ import {
 } from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
 import { COMPANY_DOMAIN } from './config.js';
-import { loadProfile } from './data/session.js';
+import { watchProfile } from './data/session.js';
 import { auth, db, usingEmulators } from './firebase.js';
 
 const SIGN_IN_ERRORS = {
@@ -12,34 +12,56 @@ const SIGN_IN_ERRORS = {
   'auth/unauthorized-domain': 'This web address is not allowed to sign in yet. Ask an admin.'
 };
 
+const LOAD_LIMIT_MS = 12000;
+const LOAD_FAILED = 'Could not load your account. Check your internet and try again.';
+
 const QUIET_ERRORS = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
 
 export function useSession() {
   const [state, setState] = useState({ status: 'loading', message: '' });
 
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, async (user) => {
-        if (!user) {
-          setState((s) => ({ status: 'signedOut', message: s.message }));
-          return;
+  useEffect(() => {
+    let stopWatching = () => {};
+
+    const stopAuth = onAuthStateChanged(auth, async (user) => {
+      stopWatching();
+      stopWatching = () => {};
+      if (!user) {
+        setState((s) => ({ status: 'signedOut', message: s.message }));
+        return;
+      }
+      const email = (user.email || '').toLowerCase();
+      if (!email.endsWith(`@${COMPANY_DOMAIN}`)) {
+        setState({ status: 'signedOut', message: `Only @${COMPANY_DOMAIN} accounts can sign in.` });
+        await signOut(auth);
+        return;
+      }
+      setState({ status: 'loading', message: '' });
+      const failed = () => setState({ status: 'failed', message: LOAD_FAILED });
+      const timer = setTimeout(failed, LOAD_LIMIT_MS);
+      const stop = watchProfile(
+        db,
+        email,
+        (profile) => {
+          clearTimeout(timer);
+          setState({ status: 'ready', message: '', profile: { ...profile, displayName: user.displayName || '' } });
+        },
+        () => {
+          clearTimeout(timer);
+          failed();
         }
-        const email = (user.email || '').toLowerCase();
-        if (!email.endsWith(`@${COMPANY_DOMAIN}`)) {
-          setState({ status: 'signedOut', message: `Only @${COMPANY_DOMAIN} accounts can sign in.` });
-          await signOut(auth);
-          return;
-        }
-        setState({ status: 'loading', message: '' });
-        try {
-          const [token, profile] = await Promise.all([user.getIdTokenResult(), loadProfile(db, email)]);
-          setState({ status: 'ready', message: '', profile, authTime: token.claims.auth_time });
-        } catch {
-          setState({ status: 'failed', message: 'Could not load your account. Check your internet and try again.' });
-        }
-      }),
-    []
-  );
+      );
+      stopWatching = () => {
+        clearTimeout(timer);
+        stop();
+      };
+    });
+
+    return () => {
+      stopWatching();
+      stopAuth();
+    };
+  }, []);
 
   const signIn = useCallback(async () => {
     const provider = new GoogleAuthProvider();

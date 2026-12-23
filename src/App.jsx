@@ -6,7 +6,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import { useSession } from './useSession.js';
 
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
-const StaffGate = lazy(() => import('./pages/StaffGate.jsx'));
+const StaffPage = lazy(() => import('./pages/StaffPage.jsx'));
 
 export default function App() {
   const session = useSession();
@@ -32,14 +32,17 @@ export default function App() {
     );
   }
 
-  const { isAdmin, employee, email } = session.profile;
+  const { isAdmin, employee, email, displayName } = session.profile;
 
   if (!isAdmin && !employee) {
     return (
       <Gate>
-        <h1>No access yet</h1>
-        <p className="lead">{email} is not on the staff list. Ask an admin to add you, then sign in again.</p>
-        <button className="btn primary" type="button" onClick={session.signOut}>
+        <h1>{displayName ? `Hi ${displayName.split(' ')[0]}, you` : 'You'} don’t have access yet</h1>
+        <p className="lead">
+          You are signed in as <strong>{email}</strong>, but an admin still has to add you to the clock. Once they do, this
+          page opens by itself.
+        </p>
+        <button className="btn" type="button" onClick={session.signOut}>
           Use another account
         </button>
       </Gate>
@@ -51,7 +54,7 @@ export default function App() {
   return (
     <Suspense fallback={<Splash />}>
       <Routes>
-        <Route path="/clock" element={employee ? <StaffGate session={session} /> : <Navigate to={home} replace />} />
+        <Route path="/clock" element={employee ? <StaffPage session={session} /> : <Navigate to={home} replace />} />
         <Route path="/admin" element={isAdmin ? <AdminPage session={session} /> : <Navigate to={home} replace />} />
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>

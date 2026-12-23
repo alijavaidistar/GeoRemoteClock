@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import LeaveRequest from '../components/LeaveRequest.jsx';
 import PeriodNav from '../components/PeriodNav.jsx';
 import PunchPanel from '../components/PunchPanel.jsx';
+import Shell from '../components/Shell.jsx';
 import { LeaveTable, SessionTable, Total } from '../components/Tables.jsx';
 import { cancelLeave, getBalances, listLeave } from '../data/leave.js';
 import { getOpenPunch, listPunches } from '../data/punches.js';
@@ -28,7 +29,7 @@ function Balance({ label, balance }) {
   );
 }
 
-export default function StaffPage({ session, onLocked }) {
+function StaffClock({ session }) {
   const { employee, email } = session.profile;
   const today = officeDate(Date.now());
   const [view, setView] = useState({ mode: 'period', offset: 0 });
@@ -66,10 +67,13 @@ export default function StaffPage({ session, onLocked }) {
       setError('');
     } catch (err) {
       if (turn !== latest.current) return;
-      if (err.code === 'permission-denied') onLocked();
-      else setError('Could not load your hours. Check your internet and try again.');
+      setError(
+        err.code === 'permission-denied'
+          ? 'Your access has changed. Sign out and sign in again, or ask an admin.'
+          : 'Could not load your hours. Check your internet and try again.'
+      );
     }
-  }, [employee.id, range.start, range.end, periodStart, periodEnd, onLocked]);
+  }, [employee.id, range.start, range.end, periodStart, periodEnd]);
 
   useEffect(() => {
     load();
@@ -170,5 +174,13 @@ export default function StaffPage({ session, onLocked }) {
         />
       )}
     </>
+  );
+}
+
+export default function StaffPage({ session }) {
+  return (
+    <Shell session={session} links={session.profile.isAdmin ? [{ to: '/admin', label: 'Admin' }] : []}>
+      <StaffClock session={session} />
+    </Shell>
   );
 }

@@ -1,19 +1,17 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { describe, expect, test } from 'vitest';
-import { addAdmin, addEmployee, addLeaveDay, deleteLeaveDay, deletePunch, exportAll, listChanges, listEmployees, removeAdmin, resetPin, savePunch, updateEmployee } from '../../src/data/admin.js';
+import { addAdmin, addEmployee, addLeaveDay, deleteLeaveDay, deletePunch, exportAll, listChanges, listEmployees, removeAdmin, savePunch, updateEmployee } from '../../src/data/admin.js';
 import { getBalances, listLeave } from '../../src/data/leave.js';
-import { submitPin } from '../../src/data/pin.js';
 import { clockIn, getOpenPunch } from '../../src/data/punches.js';
 import { loadProfile } from '../../src/data/session.js';
 import { addDays } from '../../src/lib/time.js';
-import { ADMIN, AMY, AUTH_TIME, BOB, HOUR, ago, amy, as, boss, openShift, today, unlock, useRules } from './helpers.js';
+import { ADMIN, AMY, BOB, HOUR, ago, amy, as, boss, openShift, today, useRules } from './helpers.js';
 
 useRules('admin');
 
 describe('admin', () => {
   test('staff cannot do admin work or make themselves admin', async () => {
-    await unlock(AMY);
     const db = amy();
     await assertFails(setDoc(doc(db, 'admins', 'amy@geometris.com'), { name: 'Amy' }));
     await assertFails(getDocs(collection(db, 'admins')));
@@ -24,15 +22,14 @@ describe('admin', () => {
     await assertFails(setDoc(doc(db, 'anything', 'x'), { a: 1 }));
   });
 
-  test('add an employee, who can then sign in with the PIN', async () => {
-    const { id, pin } = await addEmployee(boss(), ADMIN, {
+  test('add an employee, who can then use the clock', async () => {
+    const id = await addEmployee(boss(), ADMIN, {
       name: 'Cat', email: 'cat@geometris.com',
       balances: { ptoGranted: 10, ptoUsed: 0, sickGranted: 5, sickUsed: 0 }
     });
-    expect(pin).toMatch(/^\d{4}$/);
     const cat = as('cat@geometris.com');
     expect((await loadProfile(cat, 'cat@geometris.com')).employee).toEqual({ id, name: 'Cat' });
-    expect((await submitPin(cat, id, pin, AUTH_TIME)).ok).toBe(true);
+    await assertSucceeds(clockIn(cat, id));
     await expect(addEmployee(boss(), ADMIN, { name: 'Dup', email: 'amy@geometris.com', balances: {} }))
       .rejects.toThrow(/already uses/);
     await assertFails(addEmployee(boss(), ADMIN, { name: 'Out', email: 'out@gmail.com', balances: {} }));
@@ -48,14 +45,6 @@ describe('admin', () => {
     expect((await listEmployees(boss())).find((e) => e.id === AMY).balances.ptoGranted).toBe(15);
   });
 
-  test('a PIN reset ends the old PIN and the current unlock', async () => {
-    await unlock(AMY);
-    const pin = await resetPin(boss(), ADMIN, { id: AMY, name: 'Amy' });
-    await assertFails(getBalances(amy(), AMY));
-    if (pin !== '1234') expect((await submitPin(amy(), AMY, '1234', AUTH_TIME)).ok).toBe(false);
-    expect((await submitPin(amy(), AMY, pin, AUTH_TIME)).ok).toBe(true);
-  });
-
   test('edit, add and delete punches, keeping the open shift right', async () => {
     const person = { id: AMY, name: 'Amy' };
     await openShift(AMY, 'p1', ago(5 * HOUR));
@@ -69,7 +58,6 @@ describe('admin', () => {
     expect(open.edited).toBe(true);
     await deletePunch(boss(), ADMIN, person, open);
     expect(await getOpenPunch(boss(), AMY)).toBe(null);
-    await unlock(AMY);
     await assertSucceeds(clockIn(amy(), AMY));
     expect((await listChanges(boss())).map((c) => c.action).sort())
       .toEqual(['Added punch', 'Changed punch', 'Deleted punch']);
@@ -96,10 +84,9 @@ describe('admin', () => {
   });
 
   test('the change log cannot be edited or signed as someone else', async () => {
-    await resetPin(boss(), ADMIN, { id: AMY, name: 'Amy' });
+    await addLeaveDay(boss(), ADMIN, { id: AMY, name: 'Amy' }, { date: today, type: 'PTO', days: 1 });
     const [entry] = await listChanges(boss());
-    expect(entry).toMatchObject({ by: ADMIN, action: 'Reset PIN', employeeName: 'Amy' });
-    expect(JSON.stringify(entry)).not.toMatch(/"pin"/);
+    expect(entry).toMatchObject({ by: ADMIN, action: 'Added time off', employeeName: 'Amy' });
     await assertFails(deleteDoc(doc(boss(), 'changeLog', entry.id)));
     await assertFails(updateDoc(doc(boss(), 'changeLog', entry.id), { by: 'x' }));
     await assertFails(setDoc(doc(boss(), 'changeLog', 'z'), {
@@ -107,10 +94,9 @@ describe('admin', () => {
     }));
   });
 
-  test('the backup includes data but no PINs', async () => {
+  test('only admins can download the backup', async () => {
     const backup = await exportAll(boss());
     expect(Object.keys(backup.employees)).toHaveLength(2);
-    expect(JSON.stringify(backup)).not.toContain('"pin"');
     await assertFails(exportAll(amy()));
   });
 });

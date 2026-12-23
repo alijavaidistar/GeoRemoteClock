@@ -2,6 +2,21 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.3.0 - 2026-12-23
+
+PINs are gone. Google sign-in alone decides who you are and what you see. Tested on a local computer only, not online yet.
+
+### Added
+- "You don't have access yet" page for company accounts an admin has not added. It opens by itself once they are added
+- Removing or deactivating someone closes their page right away
+
+### Changed
+- Staff go straight from Google sign-in to their clock, with their name at the top
+- Adding an employee only asks for name, company email, PTO days and sick days
+
+### Removed
+- PIN screen, PIN resets, the 5-try lock and the Lock button
+
 ## 0.2.0 - 2026-12-23
 
 New look for the whole app. Tested on a local computer only, not online yet.

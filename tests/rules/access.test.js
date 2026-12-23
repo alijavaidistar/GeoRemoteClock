@@ -2,13 +2,13 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { describe, expect, test } from 'vitest';
 import { clockIn, listPunches } from '../../src/data/punches.js';
-import { loadProfile } from '../../src/data/session.js';
-import { ADMIN, AMY, amy, as, boss, seed, testEnv, today, unlock, useRules } from './helpers.js';
+import { loadProfile, watchProfile } from '../../src/data/session.js';
+import { ADMIN, AMY, amy, as, boss, seed, testEnv, today, useRules } from './helpers.js';
 
 useRules('access');
 
 describe('who gets in', () => {
-  const secrets = ['employees', 'punches', 'leave', 'balances', 'pins', 'logins', 'admins', 'changeLog'];
+  const secrets = ['employees', 'punches', 'leave', 'balances', 'status', 'logins', 'admins', 'changeLog'];
 
   test('nobody signed out can read or write anything', async () => {
     const db = testEnv().unauthenticatedContext().firestore();
@@ -50,8 +50,22 @@ describe('who gets in', () => {
     expect(await loadProfile(boss(), ADMIN)).toMatchObject({ isAdmin: true, employee: null });
   });
 
+  test('access opens and closes live, without signing in again', async () => {
+    const email = 'new@geometris.com';
+    const seen = [];
+    const stop = watchProfile(as(email), email, (p) => seen.push(p.employee?.name || null), () => seen.push('error'));
+    const until = (n) => expect.poll(() => seen.length, { timeout: 8000 }).toBe(n);
+    await until(1);
+    await seed((db) => setDoc(doc(db, 'employees', 'newId'), { name: 'New', email, active: true }));
+    await seed((db) => setDoc(doc(db, 'logins', email), { employeeId: 'newId', active: true }));
+    await until(2);
+    await seed((db) => updateDoc(doc(db, 'logins', email), { active: false }));
+    await until(3);
+    stop();
+    expect(seen).toEqual([null, 'New', null]);
+  });
+
   test('a deactivated employee is locked out at once', async () => {
-    await unlock(AMY);
     await assertSucceeds(clockIn(amy(), AMY));
     await seed((db) => updateDoc(doc(db, 'logins', 'amy@geometris.com'), { active: false }));
     await assertFails(listPunches(amy(), { employeeId: AMY, start: today, end: today }));

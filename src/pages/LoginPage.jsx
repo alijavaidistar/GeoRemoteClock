@@ -49,7 +49,7 @@ export default function LoginPage({ session }) {
   return (
     <Gate>
       <h1>Sign in to start your day</h1>
-      <p className="lead">Use your @{COMPANY_DOMAIN} Google account. Staff enter their PIN next.</p>
+      <p className="lead">Use your @{COMPANY_DOMAIN} Google account.</p>
       <button className="google-btn" type="button" disabled={busy} onClick={start}>
         <GoogleMark />
         {busy ? 'Waiting for Google…' : 'Sign in with Google'}

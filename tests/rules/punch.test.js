@@ -1,15 +1,13 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { getBalances } from '../../src/data/leave.js';
 import { clockIn, clockOut, closeForgotten, getOpenPunch, listPunches } from '../../src/data/punches.js';
-import { AMY, BOB, HOUR, ago, amy, as, bob, openShift, today, unlock, useRules } from './helpers.js';
+import { AMY, BOB, HOUR, ago, amy, as, bob, openShift, today, useRules } from './helpers.js';
 
 useRules('punch');
 
 describe('punching', () => {
-  beforeEach(() => unlock(AMY));
-
   test('clock in, then out', async () => {
     const opened = await clockIn(amy(), AMY);
     expect(Math.abs(opened.inMs - Date.now())).toBeLessThan(10000);
@@ -108,7 +106,6 @@ describe('punching', () => {
   });
 
   test('staff see only their own punches', async () => {
-    await unlock(BOB);
     const { id } = await clockIn(bob(), BOB);
     await assertFails(getDoc(doc(amy(), 'punches', id)));
     await assertFails(getDocs(collection(amy(), 'punches')));

@@ -5,7 +5,6 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { addDays, isWeekend, officeDate } from '../../src/lib/time.js';
 
 export const HOUR = 3600000;
-export const AUTH_TIME = 1000;
 export const AMY = 'amyId';
 export const BOB = 'bobId';
 export const ADMIN = 'boss@geometris.com';
@@ -33,7 +32,6 @@ export function as(email, token = {}) {
     .authenticatedContext(email, {
       email,
       email_verified: true,
-      auth_time: AUTH_TIME,
       firebase: { sign_in_provider: 'google.com', identities: {} },
       ...token
     })
@@ -46,10 +44,6 @@ export const boss = () => as(ADMIN);
 
 export function seed(fn) {
   return env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
-}
-
-export function unlock(id, at = Timestamp.now(), authTime = AUTH_TIME) {
-  return seed((db) => setDoc(doc(db, 'unlocks', id), { at, authTime }));
 }
 
 export async function openShift(id, punchId, clockInAt) {
@@ -79,12 +73,11 @@ export function useRules(name) {
     await env.clearFirestore();
     await seed(async (db) => {
       const writes = [setDoc(doc(db, 'admins', ADMIN), { name: 'Boss' })];
-      for (const [id, person, pin] of [[AMY, 'Amy', '1234'], [BOB, 'Bob', '5678']]) {
+      for (const [id, person] of [[AMY, 'Amy'], [BOB, 'Bob']]) {
         const email = `${person.toLowerCase()}@geometris.com`;
         writes.push(
           setDoc(doc(db, 'employees', id), { name: person, email, active: true, createdAt: Timestamp.now() }),
           setDoc(doc(db, 'logins', email), { employeeId: id, active: true }),
-          setDoc(doc(db, 'pins', id), { pin }),
           setDoc(doc(db, 'balances', id), { ptoGranted: 10, ptoUsed: 0, sickGranted: 5, sickUsed: 0 })
         );
       }

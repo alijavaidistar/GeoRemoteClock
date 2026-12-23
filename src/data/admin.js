@@ -8,13 +8,6 @@ import { leaveIdOf, usedField } from './leave.js';
 
 const BALANCE_FIELDS = ['ptoGranted', 'ptoUsed', 'sickGranted', 'sickUsed'];
 
-export function randomPin() {
-  const value = new Uint32Array(1);
-  do crypto.getRandomValues(value);
-  while (value[0] >= 4294960000);
-  return String(value[0] % 10000).padStart(4, '0');
-}
-
 export function cleanEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
@@ -68,25 +61,16 @@ async function assertEmailFree(db, email, employeeId) {
   }
 }
 
-function setPin(batch, db, admin, employeeId, pin) {
-  batch.set(doc(db, 'pins', employeeId), { pin, updatedAt: serverTimestamp(), updatedBy: admin });
-  batch.delete(doc(db, 'unlocks', employeeId));
-  batch.delete(doc(db, 'pinAttempts', employeeId));
-  batch.delete(doc(db, 'pinGuesses', employeeId));
-}
-
 export async function addEmployee(db, admin, { name, email, balances }) {
   const ref = doc(collection(db, 'employees'));
   await assertEmailFree(db, email, ref.id);
-  const pin = randomPin();
   const batch = writeBatch(db);
   batch.set(ref, { name, email, active: true, createdAt: serverTimestamp() });
   batch.set(doc(db, 'logins', email), { employeeId: ref.id, active: true });
   batch.set(doc(db, 'balances', ref.id), balances);
-  setPin(batch, db, admin, ref.id, pin);
   log(batch, db, admin, 'Added employee', { id: ref.id, name }, email);
   await batch.commit();
-  return { id: ref.id, pin };
+  return ref.id;
 }
 
 export async function updateEmployee(db, admin, before, after) {
@@ -115,15 +99,6 @@ export async function updateEmployee(db, admin, before, after) {
   }
   log(batch, db, admin, 'Changed employee', { id: before.id, name: after.name }, changes.join('; '));
   await batch.commit();
-}
-
-export async function resetPin(db, admin, employee) {
-  const pin = randomPin();
-  const batch = writeBatch(db);
-  setPin(batch, db, admin, employee.id, pin);
-  log(batch, db, admin, 'Reset PIN', employee, '');
-  await batch.commit();
-  return pin;
 }
 
 export function savePunch(db, admin, employee, before, { inMs, outMs, note }) {

@@ -19,11 +19,11 @@ Time clock for Geometris staff. React pages, Firebase sign-in, and a Firestore d
 | Path | What it holds |
 |---|---|
 | `firestore.rules` | The security rules that protect all data |
-| `src/pages` | Sign-in, PIN, staff and admin pages |
+| `src/pages` | Sign-in, staff and admin pages |
 | `src/components` | Parts of the pages |
 | `src/data` | Everything that reads or saves data |
 | `src/lib` | Dates, hours, leave and report math |
-| `src/config.js` | Pay period, leave and PIN settings |
+| `src/config.js` | Pay period, shift and leave settings |
 | `tests` | Tests for the math and the security rules |
 
-This repository is public. Never add staff names, PINs, exported data or service account keys.
+This repository is public. Never add staff names, exported data or service account keys.

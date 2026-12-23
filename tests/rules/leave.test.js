@@ -1,14 +1,13 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { bookLeave, cancelLeave, getBalances, listLeave } from '../../src/data/leave.js';
 import { addDays, isWeekend, rangeFor } from '../../src/lib/time.js';
-import { AMY, BOB, amy, nextWeekday, seed, today, unlock, weekdaysFrom, useRules } from './helpers.js';
+import { AMY, BOB, amy, nextWeekday, seed, today, weekdaysFrom, useRules } from './helpers.js';
 
 useRules('leave');
 
 describe('leave', () => {
-  beforeEach(() => unlock(AMY));
   const future = nextWeekday(addDays(today, 7));
 
   test('booking PTO charges the balance and cancelling gives it back', async () => {

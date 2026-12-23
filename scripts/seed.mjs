@@ -12,9 +12,9 @@ const env = await initializeTestEnvironment({
 });
 
 const people = [
-  { id: 'demoAmy', name: 'Amy Demo', pin: '1111' },
-  { id: 'demoBob', name: 'Bob Demo', pin: '2222' },
-  { id: 'demoCat', name: 'Cat Demo', pin: '3333' }
+  { id: 'demoAmy', name: 'Amy Demo' },
+  { id: 'demoBob', name: 'Bob Demo' },
+  { id: 'demoCat', name: 'Cat Demo' }
 ];
 
 function at(ymd, hour, minute = 0) {
@@ -41,7 +41,6 @@ await env.withSecurityRulesDisabled(async (ctx) => {
     const email = `${p.name.split(' ')[0].toLowerCase()}@geometris.com`;
     await put(`employees/${p.id}`, { name: p.name, email, active: true, createdAt: Timestamp.now() });
     await put(`logins/${email}`, { employeeId: p.id, active: true });
-    await put(`pins/${p.id}`, { pin: p.pin });
     await put(`balances/${p.id}`, { ptoGranted: 10, ptoUsed: 0, sickGranted: 5, sickUsed: 0 });
   }
 
@@ -61,4 +60,4 @@ await env.withSecurityRulesDisabled(async (ctx) => {
 });
 
 await env.cleanup();
-console.log('Demo data ready. Staff: amy (1111), bob (2222), cat (3333). Admin: boss.');
+console.log('Demo data ready. Staff: amy, bob, cat. Admin: boss. Anyone else has no access yet.');

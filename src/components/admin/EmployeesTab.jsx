@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  addAdmin, addEmployee, cleanEmail, exportAll, isCompanyEmail, listAdmins, removeAdmin, resetPin, updateEmployee
+  addAdmin, addEmployee, cleanEmail, exportAll, isCompanyEmail, listAdmins, removeAdmin, updateEmployee
 } from '../../data/admin.js';
 import { COMPANY_DOMAIN } from '../../config.js';
 import { db } from '../../firebase.js';
@@ -39,9 +39,9 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
     setError('');
     try {
       const after = { name: name.trim(), email: address, active, balances: numbers };
-      const added = employee ? null : await addEmployee(db, admin, after);
       if (employee) await updateEmployee(db, admin, employee, after);
-      return onSaved(added && { name: after.name, pin: added.pin });
+      else await addEmployee(db, admin, after);
+      return onSaved(employee ? '' : `${after.name} can now sign in with ${after.email}.`);
     } catch (err) {
       setBusy(false);
       return setError(err.code ? 'Could not save that. Please try again.' : err.message);
@@ -56,11 +56,11 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="field">
-          <span className="field-label">Google email</span>
+          <span className="field-label">Company email</span>
           <input type="email" value={email} placeholder={`name@${COMPANY_DOMAIN}`} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <div className="field-grid">
-          {BALANCES.map(([key, label]) => (
+          {BALANCES.filter(([key]) => employee || key.endsWith('Granted')).map(([key, label]) => (
             <label className="field" key={key}>
               <span className="field-label">{label}</span>
               <input
@@ -86,7 +86,7 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
         )}
         <div className="btn-row">
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? 'Saving…' : employee ? 'Save' : 'Add employee'}
           </button>
           <button className="btn" type="button" disabled={busy} onClick={onClose}>
             Cancel
@@ -176,18 +176,8 @@ function Admins({ admin }) {
 
 export default function EmployeesTab({ admin, employees, refresh }) {
   const [editing, setEditing] = useState(null);
-  const [shownPin, setShownPin] = useState(null);
+  const [added, setAdded] = useState('');
   const [error, setError] = useState('');
-
-  async function newPin(employee) {
-    if (!window.confirm(`Give ${employee.name} a new PIN? The old one stops working right away.`)) return;
-    try {
-      setShownPin({ name: employee.name, pin: await resetPin(db, admin, employee) });
-      setError('');
-    } catch {
-      setError('Could not reset that PIN. Please try again.');
-    }
-  }
 
   async function backup() {
     try {
@@ -215,6 +205,11 @@ export default function EmployeesTab({ admin, employees, refresh }) {
       {error && (
         <div className="notice bad" role="alert">
           {error}
+        </div>
+      )}
+      {added && (
+        <div className="notice good" role="status">
+          {added}
         </div>
       )}
 
@@ -249,9 +244,6 @@ export default function EmployeesTab({ admin, employees, refresh }) {
                     <button className="link" type="button" onClick={() => setEditing({ employee: e })}>
                       Edit
                     </button>
-                    <button className="link" type="button" onClick={() => newPin(e)}>
-                      New PIN
-                    </button>
                   </td>
                 </tr>
               );
@@ -268,18 +260,12 @@ export default function EmployeesTab({ admin, employees, refresh }) {
           admin={admin}
           employee={editing.employee}
           onClose={() => setEditing(null)}
-          onSaved={(added) => {
+          onSaved={(message) => {
             setEditing(null);
-            if (added) setShownPin(added);
+            setAdded(message);
             refresh();
           }}
         />
-      )}
-      {shownPin && (
-        <Modal title={`PIN for ${shownPin.name}`} onClose={() => setShownPin(null)}>
-          <p className="pin-shown">{shownPin.pin}</p>
-          <p className="lead">Write it down and give it to them now. It cannot be shown again.</p>
-        </Modal>
       )}
     </>
   );

@@ -42,7 +42,7 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
         title: 'Punch not saved',
         text:
           err.code === 'permission-denied'
-            ? 'Your shift may have changed in another window, or your PIN timed out. Please check and try again.'
+            ? 'Your shift may have changed in another window. Please check and try again.'
             : 'Could not reach the server. Check your internet and try again.'
       });
     }
@@ -107,6 +107,7 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
     <section className={`punch ${look}`} aria-label="Punch clock">
       <Swoosh />
       <div className="punch-now">
+        <h1 className="punch-name">{employee.name}</h1>
         <p className="punch-state" role="status">
           {{ forgot: 'Shift still open', on: 'On the clock', off: 'Off the clock' }[look]}
         </p>
