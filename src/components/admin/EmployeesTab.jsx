@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  addAdmin, addEmployee, cleanEmail, exportAll, isCompanyEmail, listAdmins, removeAdmin, updateEmployee
-} from '../../data/admin.js';
-import { COMPANY_DOMAIN } from '../../config.js';
+import { useState } from 'react';
+import { addEmployee, cleanEmail, exportAll, isCompanyEmail, updateEmployee } from '../../data/admin.js';
+import { ACCESS_LEVELS, COMPANY_DOMAIN, JOB_ROLES } from '../../config.js';
 import { db } from '../../firebase.js';
 import { saveFile } from '../../lib/download.js';
 import { balanceOf } from '../../lib/leave.js';
@@ -16,15 +14,26 @@ const BALANCES = [
   ['sickUsed', 'Sick days used']
 ];
 
-function EmployeeEditor({ admin, employee, onClose, onSaved }) {
-  const [name, setName] = useState(employee?.name || '');
-  const [email, setEmail] = useState(employee?.email || '');
-  const [active, setActive] = useState(employee ? employee.active : true);
+const ACCESS_HINTS = {
+  employee: 'Sees only their own clock, hours and time off.',
+  admin: 'Sees everyone and can change punches, time off and employees.'
+};
+
+function EmployeeEditor({ admin, person, onClose, onSaved }) {
+  const existing = person?.registered ? person : null;
+  const self = person?.email === admin;
+  const [name, setName] = useState(person?.name || '');
+  const [email, setEmail] = useState(person?.email || '');
+  const [access, setAccess] = useState(person?.access || 'employee');
+  const [jobRole, setJobRole] = useState(person?.jobRole || '');
+  const [active, setActive] = useState(person ? person.active : true);
   const [balances, setBalances] = useState(() =>
-    Object.fromEntries(BALANCES.map(([key]) => [key, String(employee?.balances[key] ?? 0)]))
+    Object.fromEntries(BALANCES.map(([key]) => [key, String(person?.balances[key] ?? 0)]))
   );
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const roles = jobRole && !JOB_ROLES.includes(jobRole) ? [jobRole, ...JOB_ROLES] : JOB_ROLES;
 
   async function save(e) {
     e.preventDefault();
@@ -32,16 +41,17 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
     const numbers = Object.fromEntries(BALANCES.map(([key]) => [key, Number(balances[key])]));
     if (!name.trim()) return setError('Enter a name.');
     if (!isCompanyEmail(address)) return setError(`Use their @${COMPANY_DOMAIN} email.`);
+    if (!jobRole) return setError('Choose a job role.');
     if (Object.values(numbers).some((n) => !Number.isFinite(n) || n < 0 || n > 366)) {
       return setError('Days have to be numbers from 0 to 366.');
     }
     setBusy(true);
     setError('');
     try {
-      const after = { name: name.trim(), email: address, active, balances: numbers };
-      if (employee) await updateEmployee(db, admin, employee, after);
-      else await addEmployee(db, admin, after);
-      return onSaved(employee ? '' : `${after.name} can now sign in with ${after.email}.`);
+      const after = { name: name.trim(), email: address, access, jobRole, active, balances: numbers };
+      if (existing) await updateEmployee(db, admin, existing, after);
+      else await addEmployee(db, admin, after, person);
+      return onSaved(existing ? `${after.name} was updated.` : `${after.name} can now sign in with ${after.email}.`);
     } catch (err) {
       setBusy(false);
       return setError(err.code ? 'Could not save that. Please try again.' : err.message);
@@ -49,7 +59,7 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
   }
 
   return (
-    <Modal title={employee ? 'Edit employee' : 'Add employee'} onClose={onClose} busy={busy}>
+    <Modal title={existing ? 'Edit employee' : 'Add employee'} onClose={onClose} busy={busy}>
       <form onSubmit={save}>
         <label className="field">
           <span className="field-label">Name</span>
@@ -57,10 +67,38 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
         </label>
         <label className="field">
           <span className="field-label">Company email</span>
-          <input type="email" value={email} placeholder={`name@${COMPANY_DOMAIN}`} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            type="email"
+            value={email}
+            disabled={self}
+            placeholder={`name@${COMPANY_DOMAIN}`}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
         <div className="field-grid">
-          {BALANCES.filter(([key]) => employee || key.endsWith('Granted')).map(([key, label]) => (
+          <label className="field">
+            <span className="field-label">Job role</span>
+            <select value={jobRole} onChange={(e) => setJobRole(e.target.value)}>
+              <option value="">Choose…</option>
+              {roles.map((role) => (
+                <option key={role}>{role}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">Access</span>
+            <select value={access} disabled={self || !active} onChange={(e) => setAccess(e.target.value)}>
+              {ACCESS_LEVELS.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="access-hint">{self ? 'You cannot change your own access.' : ACCESS_HINTS[access]}</p>
+        <div className="field-grid">
+          {BALANCES.filter(([key]) => existing || key.endsWith('Granted')).map(([key, label]) => (
             <label className="field" key={key}>
               <span className="field-label">{label}</span>
               <input
@@ -73,9 +111,16 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
             </label>
           ))}
         </div>
-        {employee && (
+        {existing && !self && (
           <label className="check">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={active}
+              onChange={(e) => {
+                setActive(e.target.checked);
+                if (!e.target.checked) setAccess('employee');
+              }}
+            />
             Active (can sign in and punch)
           </label>
         )}
@@ -86,7 +131,7 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
         )}
         <div className="btn-row">
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : employee ? 'Save' : 'Add employee'}
+            {busy ? 'Saving…' : existing ? 'Save' : 'Add employee'}
           </button>
           <button className="btn" type="button" disabled={busy} onClick={onClose}>
             Cancel
@@ -97,86 +142,15 @@ function EmployeeEditor({ admin, employee, onClose, onSaved }) {
   );
 }
 
-function Admins({ admin }) {
-  const [admins, setAdmins] = useState([]);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
-
-  const load = useCallback(
-    () => listAdmins(db).then(setAdmins).catch(() => setError('Could not load the admin list.')),
-    []
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  async function add(e) {
-    e.preventDefault();
-    const address = cleanEmail(email);
-    if (!isCompanyEmail(address)) return setError(`Use their @${COMPANY_DOMAIN} email.`);
-    setError('');
-    try {
-      await addAdmin(db, admin, address, name.trim());
-      setEmail('');
-      setName('');
-    } catch {
-      setError('Could not add that admin. Please try again.');
-    }
-    return load();
-  }
-
-  async function remove(target) {
-    if (!window.confirm(`Remove admin access for ${target.email}?`)) return;
-    try {
-      await removeAdmin(db, admin, target.email);
-    } catch {
-      setError('Could not remove that admin. Please try again.');
-    }
-    load();
-  }
-
-  return (
-    <div className="card">
-      <h3>Admins</h3>
-      <p className="muted">Admins can see and change everything, so keep this list short.</p>
-      <ul className="admin-list">
-        {admins.map((a) => (
-          <li key={a.email}>
-            <span>
-              {a.name && <strong>{a.name} </strong>}
-              {a.email}
-            </span>
-            {a.email === admin ? (
-              <span className="zero">you</span>
-            ) : (
-              <button className="link danger" type="button" onClick={() => remove(a)}>
-                Remove
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <form className="inline-form" onSubmit={add}>
-        <input aria-label="Admin name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input aria-label="Admin email" placeholder={`name@${COMPANY_DOMAIN}`} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <button className="btn" type="submit">
-          Add admin
-        </button>
-      </form>
-      {error && (
-        <div className="notice bad" role="alert">
-          {error}
-        </div>
-      )}
-    </div>
-  );
+function Status({ person }) {
+  if (!person.registered) return 'Not registered';
+  if (!person.active) return 'Not active';
+  return person.openPunchId ? <span className="tag on">clocked in</span> : 'Active';
 }
 
-export default function EmployeesTab({ admin, employees, refresh }) {
+export default function EmployeesTab({ admin, people, employees, refresh }) {
   const [editing, setEditing] = useState(null);
-  const [added, setAdded] = useState('');
+  const [saved, setSaved] = useState('');
   const [error, setError] = useState('');
 
   async function backup() {
@@ -189,10 +163,18 @@ export default function EmployeesTab({ admin, employees, refresh }) {
     }
   }
 
+  const left = (person, type) => {
+    if (!person.registered) return '';
+    const { remaining, granted } = balanceOf(person.balances, type);
+    return `${remaining} of ${granted}`;
+  };
+
   return (
     <>
       <div className="block-head">
-        <h2>{employees.length} employees</h2>
+        <h2>
+          {employees.length} {employees.length === 1 ? 'employee' : 'employees'}
+        </h2>
         <div className="btn-group">
           <button className="btn" type="button" onClick={backup}>
             Download backup
@@ -207,9 +189,9 @@ export default function EmployeesTab({ admin, employees, refresh }) {
           {error}
         </div>
       )}
-      {added && (
+      {saved && (
         <div className="notice good" role="status">
-          {added}
+          {saved}
         </div>
       )}
 
@@ -218,6 +200,8 @@ export default function EmployeesTab({ admin, employees, refresh }) {
           <thead>
             <tr>
               <th>Name</th>
+              <th>Job role</th>
+              <th>Access</th>
               <th>Email</th>
               <th>PTO left</th>
               <th>Sick left</th>
@@ -226,43 +210,36 @@ export default function EmployeesTab({ admin, employees, refresh }) {
             </tr>
           </thead>
           <tbody>
-            {employees.map((e) => {
-              const pto = balanceOf(e.balances, 'PTO');
-              const sick = balanceOf(e.balances, 'SICK');
-              return (
-                <tr key={e.id} className={e.active ? '' : 'inactive'}>
-                  <td>{e.name}</td>
-                  <td>{e.email}</td>
-                  <td>
-                    {pto.remaining} of {pto.granted}
-                  </td>
-                  <td>
-                    {sick.remaining} of {sick.granted}
-                  </td>
-                  <td>{e.active ? e.openPunchId ? <span className="tag on">clocked in</span> : 'Active' : 'Not active'}</td>
-                  <td className="row-actions">
-                    <button className="link" type="button" onClick={() => setEditing({ employee: e })}>
-                      Edit
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
+            {people.map((p) => (
+              <tr key={p.id} className={p.active ? '' : 'inactive'}>
+                <td>{p.name}</td>
+                <td>{p.jobRole || <span className="zero">Not set</span>}</td>
+                <td>{p.access === 'admin' ? <span className="tag pto">Admin</span> : 'Employee'}</td>
+                <td>{p.email}</td>
+                <td>{left(p, 'PTO')}</td>
+                <td>{left(p, 'SICK')}</td>
+                <td>
+                  <Status person={p} />
+                </td>
+                <td className="row-actions">
+                  <button className="link" type="button" onClick={() => setEditing({ person: p })}>
+                    {p.registered ? 'Edit' : 'Register'}
+                  </button>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-      {!employees.length && <div className="empty">No employees yet. Add the first one.</div>}
-
-      <Admins admin={admin} />
 
       {editing && (
         <EmployeeEditor
           admin={admin}
-          employee={editing.employee}
+          person={editing.person || null}
           onClose={() => setEditing(null)}
           onSaved={(message) => {
             setEditing(null);
-            setAdded(message);
+            setSaved(message);
             refresh();
           }}
         />

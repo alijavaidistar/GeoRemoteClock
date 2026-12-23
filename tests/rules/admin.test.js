@@ -1,7 +1,7 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { describe, expect, test } from 'vitest';
-import { addAdmin, addEmployee, addLeaveDay, deleteLeaveDay, deletePunch, exportAll, listChanges, listEmployees, removeAdmin, savePunch, updateEmployee } from '../../src/data/admin.js';
+import { addEmployee, addLeaveDay, deleteLeaveDay, deletePunch, exportAll, listChanges, listPeople, savePunch, updateEmployee } from '../../src/data/admin.js';
 import { getBalances, listLeave } from '../../src/data/leave.js';
 import { clockIn, getOpenPunch } from '../../src/data/punches.js';
 import { loadProfile } from '../../src/data/session.js';
@@ -24,25 +24,25 @@ describe('admin', () => {
 
   test('add an employee, who can then use the clock', async () => {
     const id = await addEmployee(boss(), ADMIN, {
-      name: 'Cat', email: 'cat@geometris.com',
+      name: 'Cat', email: 'cat@geometris.com', jobRole: 'Sales', access: 'employee',
       balances: { ptoGranted: 10, ptoUsed: 0, sickGranted: 5, sickUsed: 0 }
     });
     const cat = as('cat@geometris.com');
-    expect((await loadProfile(cat, 'cat@geometris.com')).employee).toEqual({ id, name: 'Cat' });
+    expect((await loadProfile(cat, 'cat@geometris.com')).employee).toEqual({ id, name: 'Cat', jobRole: 'Sales' });
     await assertSucceeds(clockIn(cat, id));
-    await expect(addEmployee(boss(), ADMIN, { name: 'Dup', email: 'amy@geometris.com', balances: {} }))
+    await expect(addEmployee(boss(), ADMIN, { name: 'Dup', email: 'amy@geometris.com', jobRole: 'HR', access: 'employee', balances: {} }))
       .rejects.toThrow(/already uses/);
-    await assertFails(addEmployee(boss(), ADMIN, { name: 'Out', email: 'out@gmail.com', balances: {} }));
+    await assertFails(addEmployee(boss(), ADMIN, { name: 'Out', email: 'out@gmail.com', jobRole: 'HR', access: 'employee', balances: {} }));
   });
 
   test('change an email, balances and active state', async () => {
-    const before = (await listEmployees(boss())).find((e) => e.id === AMY);
+    const before = (await listPeople(boss())).find((e) => e.id === AMY);
     await updateEmployee(boss(), ADMIN, before, {
-      name: 'Amy B', email: 'amyb@geometris.com', active: true, balances: { ...before.balances, ptoGranted: 15 }
+      ...before, name: 'Amy B', email: 'amyb@geometris.com', balances: { ...before.balances, ptoGranted: 15 }
     });
     expect((await loadProfile(as('amyb@geometris.com'), 'amyb@geometris.com')).employee.id).toBe(AMY);
     expect((await loadProfile(amy(), 'amy@geometris.com')).employee).toBe(null);
-    expect((await listEmployees(boss())).find((e) => e.id === AMY).balances.ptoGranted).toBe(15);
+    expect((await listPeople(boss())).find((e) => e.id === AMY).balances.ptoGranted).toBe(15);
   });
 
   test('edit, add and delete punches, keeping the open shift right', async () => {
@@ -74,13 +74,50 @@ describe('admin', () => {
     expect((await getBalances(boss(), AMY)).sickUsed).toBe(0);
   });
 
-  test('admins can add and remove other admins but not themselves', async () => {
-    await addAdmin(boss(), ADMIN, 'amy@geometris.com', 'Amy');
-    await assertSucceeds(getDocs(collection(amy(), 'employees')));
-    await removeAdmin(boss(), ADMIN, 'amy@geometris.com');
-    await assertFails(getDocs(collection(amy(), 'employees')));
-    await assertFails(removeAdmin(boss(), ADMIN, ADMIN));
-    await assertFails(addAdmin(boss(), ADMIN, 'x@gmail.com', 'X'));
+  const person = async (email) => (await listPeople(boss())).find((p) => p.email === email);
+  const seesEveryone = (email) => getDocs(collection(as(email), 'employees'));
+
+  test('access can be raised to admin and lowered again', async () => {
+    const before = await person('amy@geometris.com');
+    expect(before.access).toBe('employee');
+    await updateEmployee(boss(), ADMIN, before, { ...before, access: 'admin', jobRole: 'Manager' });
+    await assertSucceeds(seesEveryone('amy@geometris.com'));
+    const raised = await person('amy@geometris.com');
+    expect(raised).toMatchObject({ access: 'admin', jobRole: 'Manager' });
+    await updateEmployee(boss(), ADMIN, raised, { ...raised, access: 'employee' });
+    await assertFails(seesEveryone('amy@geometris.com'));
+  });
+
+  test('admin access follows a changed email and ends when someone is deactivated', async () => {
+    const before = await person('amy@geometris.com');
+    await updateEmployee(boss(), ADMIN, before, { ...before, access: 'admin' });
+    const raised = await person('amy@geometris.com');
+    await updateEmployee(boss(), ADMIN, raised, { ...raised, email: 'amy2@geometris.com' });
+    await assertFails(seesEveryone('amy@geometris.com'));
+    await assertSucceeds(seesEveryone('amy2@geometris.com'));
+    const moved = await person('amy2@geometris.com');
+    await updateEmployee(boss(), ADMIN, moved, { ...moved, active: false });
+    await assertFails(seesEveryone('amy2@geometris.com'));
+    expect(await person('amy2@geometris.com')).toMatchObject({ access: 'employee', active: false });
+  });
+
+  test('admins cannot remove their own access, and can register themselves as staff', async () => {
+    const me = await person(ADMIN);
+    expect(me).toMatchObject({ registered: false, access: 'admin' });
+    const balances = { ptoGranted: 1, ptoUsed: 0, sickGranted: 1, sickUsed: 0 };
+    await addEmployee(boss(), ADMIN, { ...me, name: 'Boss', jobRole: 'Manager', balances }, me);
+    const registered = await person(ADMIN);
+    expect(registered).toMatchObject({ registered: true, access: 'admin', jobRole: 'Manager' });
+    await assertFails(updateEmployee(boss(), ADMIN, registered, { ...registered, access: 'employee' }));
+    await assertFails(deleteDoc(doc(boss(), 'admins', ADMIN)));
+    await assertSucceeds(seesEveryone(ADMIN));
+  });
+
+  test('job role must be short text, and staff cannot change their own', async () => {
+    await assertFails(updateDoc(doc(boss(), 'employees', AMY), { jobRole: 5 }));
+    await assertFails(updateDoc(doc(boss(), 'employees', AMY), { jobRole: 'x'.repeat(41) }));
+    await assertFails(updateDoc(doc(amy(), 'employees', AMY), { jobRole: 'Manager' }));
+    await assertFails(setDoc(doc(boss(), 'admins', 'x@gmail.com'), { name: 'X' }));
   });
 
   test('the change log cannot be edited or signed as someone else', async () => {

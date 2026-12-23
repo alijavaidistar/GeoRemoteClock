@@ -31,27 +31,49 @@ function log(writer, db, admin, action, employee, details) {
   });
 }
 
-export async function listEmployees(db) {
-  const [employees, balances, statuses] = await Promise.all([
-    getDocs(collection(db, 'employees')),
-    getDocs(collection(db, 'balances')),
-    getDocs(collection(db, 'status'))
-  ]);
+const noBalances = () => Object.fromEntries(BALANCE_FIELDS.map((f) => [f, 0]));
+
+export async function listPeople(db) {
+  const [employees, balances, statuses, admins] = await Promise.all(
+    ['employees', 'balances', 'status', 'admins'].map((name) => getDocs(collection(db, name)))
+  );
   const balanceById = new Map(balances.docs.map((d) => [d.id, d.data()]));
   const openById = new Map(statuses.docs.map((d) => [d.id, d.data().openPunchId]));
-  return employees.docs
-    .map((d) => {
-      const balance = balanceById.get(d.id) || {};
-      return {
-        id: d.id,
-        name: d.data().name,
-        email: d.data().email,
-        active: d.data().active,
-        openPunchId: openById.get(d.id) || null,
-        balances: Object.fromEntries(BALANCE_FIELDS.map((f) => [f, balance[f] || 0]))
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const adminNames = new Map(admins.docs.map((d) => [d.id, d.data().name || '']));
+
+  const people = employees.docs.map((d) => {
+    const { name, email, active, jobRole = '' } = d.data();
+    const balance = balanceById.get(d.id) || {};
+    const access = adminNames.has(email) ? 'admin' : 'employee';
+    adminNames.delete(email);
+    return {
+      id: d.id,
+      registered: true,
+      name,
+      email,
+      active,
+      jobRole,
+      access,
+      openPunchId: openById.get(d.id) || null,
+      balances: { ...noBalances(), ...Object.fromEntries(BALANCE_FIELDS.map((f) => [f, balance[f] || 0])) }
+    };
+  });
+
+  adminNames.forEach((name, email) => {
+    people.push({
+      id: `admin:${email}`,
+      registered: false,
+      name: name || email,
+      email,
+      active: true,
+      jobRole: '',
+      access: 'admin',
+      openPunchId: null,
+      balances: noBalances()
+    });
+  });
+
+  return people.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 async function assertEmailFree(db, email, employeeId) {
@@ -61,23 +83,35 @@ async function assertEmailFree(db, email, employeeId) {
   }
 }
 
-export async function addEmployee(db, admin, { name, email, balances }) {
+function saveAccess(batch, db, admin, before, after) {
+  const was = before?.access === 'admin' ? before.email : '';
+  const will = after.active && after.access === 'admin' ? after.email : '';
+  if (was === will) return;
+  if (was) batch.delete(doc(db, 'admins', was));
+  if (will) batch.set(doc(db, 'admins', will), { name: after.name, addedBy: admin, addedAt: serverTimestamp() });
+}
+
+export async function addEmployee(db, admin, after, adminOnly = null) {
   const ref = doc(collection(db, 'employees'));
+  const { name, email, jobRole, access, balances } = after;
   await assertEmailFree(db, email, ref.id);
   const batch = writeBatch(db);
-  batch.set(ref, { name, email, active: true, createdAt: serverTimestamp() });
+  batch.set(ref, { name, email, active: true, jobRole, createdAt: serverTimestamp() });
   batch.set(doc(db, 'logins', email), { employeeId: ref.id, active: true });
   batch.set(doc(db, 'balances', ref.id), balances);
-  log(batch, db, admin, 'Added employee', { id: ref.id, name }, email);
+  saveAccess(batch, db, admin, adminOnly, { ...after, active: true });
+  log(batch, db, admin, 'Added employee', { id: ref.id, name }, `${email}; access: ${access}; job role: ${jobRole}`);
   await batch.commit();
   return ref.id;
 }
 
-export async function updateEmployee(db, admin, before, after) {
+export async function updateEmployee(db, admin, before, wanted) {
+  const after = wanted.active ? wanted : { ...wanted, access: 'employee' };
   await assertEmailFree(db, after.email, before.id);
-  const changes = ['name', 'email', 'active']
+  const labels = { name: 'name', email: 'email', active: 'active', jobRole: 'job role', access: 'access' };
+  const changes = Object.keys(labels)
     .filter((f) => before[f] !== after[f])
-    .map((f) => `${f}: ${before[f]} -> ${after[f]}`);
+    .map((f) => `${labels[f]}: ${before[f] === '' ? 'none' : before[f]} -> ${after[f]}`);
   const balanceChanges = BALANCE_FIELDS.filter((f) => before.balances[f] !== after.balances[f]);
   changes.push(...balanceChanges.map((f) => `${f}: ${before.balances[f]} -> ${after.balances[f]}`));
   if (!changes.length) return;
@@ -85,7 +119,7 @@ export async function updateEmployee(db, admin, before, after) {
   const batch = writeBatch(db);
   batch.set(
     doc(db, 'employees', before.id),
-    { name: after.name, email: after.email, active: after.active },
+    { name: after.name, email: after.email, active: after.active, jobRole: after.jobRole },
     { merge: true }
   );
   if (before.email !== after.email) batch.delete(doc(db, 'logins', before.email));
@@ -97,6 +131,7 @@ export async function updateEmployee(db, admin, before, after) {
       { merge: true }
     );
   }
+  saveAccess(batch, db, admin, before, after);
   log(batch, db, admin, 'Changed employee', { id: before.id, name: after.name }, changes.join('; '));
   await batch.commit();
 }
@@ -168,25 +203,6 @@ export function deleteLeaveDay(db, admin, employee, leave) {
     tx.delete(doc(db, 'leave', leave.id));
     log(tx, db, admin, 'Removed time off', employee, `${leave.date} ${leave.type} ${leave.days} day`);
   });
-}
-
-export async function listAdmins(db) {
-  const snap = await getDocs(collection(db, 'admins'));
-  return snap.docs.map((d) => ({ email: d.id, name: d.data().name || '' }));
-}
-
-export async function addAdmin(db, admin, email, name) {
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'admins', email), { name, addedBy: admin, addedAt: serverTimestamp() });
-  log(batch, db, admin, 'Added admin', null, email);
-  await batch.commit();
-}
-
-export async function removeAdmin(db, admin, email) {
-  const batch = writeBatch(db);
-  batch.delete(doc(db, 'admins', email));
-  log(batch, db, admin, 'Removed admin', null, email);
-  await batch.commit();
 }
 
 export async function listChanges(db, count = 100) {

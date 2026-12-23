@@ -4,7 +4,7 @@ import EmployeesTab from '../components/admin/EmployeesTab.jsx';
 import ReportsTab from '../components/admin/ReportsTab.jsx';
 import TimeOffTab from '../components/admin/TimeOffTab.jsx';
 import Shell from '../components/Shell.jsx';
-import { listEmployees } from '../data/admin.js';
+import { listPeople } from '../data/admin.js';
 import { db } from '../firebase.js';
 
 const TABS = [
@@ -16,12 +16,12 @@ const TABS = [
 
 export default function AdminPage({ session }) {
   const [tab, setTab] = useState('reports');
-  const [employees, setEmployees] = useState(null);
+  const [people, setPeople] = useState(null);
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
     try {
-      setEmployees(await listEmployees(db));
+      setPeople(await listPeople(db));
       setError('');
     } catch {
       setError('Could not load the staff list. Check your internet and try again.');
@@ -53,8 +53,13 @@ export default function AdminPage({ session }) {
           {error}
         </div>
       )}
-      {employees ? (
-        <Current admin={session.profile.email} employees={employees} refresh={refresh} />
+      {people ? (
+        <Current
+          admin={session.profile.email}
+          people={people}
+          employees={people.filter((p) => p.registered)}
+          refresh={refresh}
+        />
       ) : (
         !error && <div className="empty">Loading…</div>
       )}

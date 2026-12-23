@@ -71,11 +71,13 @@ service cloud.firestore {
       allow get: if isAdmin() || isEmployee(id);
       allow list: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'email', 'active', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'active', 'jobRole', 'createdAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.email is string
-        && request.resource.data.active is bool;
+        && request.resource.data.active is bool
+        && request.resource.data.get('jobRole', '') is string
+        && request.resource.data.get('jobRole', '').size() <= 40;
     }
 
     match /status/{id} {

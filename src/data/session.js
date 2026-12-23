@@ -4,7 +4,7 @@ async function profileFrom(db, email, admin, login) {
   let employee = null;
   if (login.exists() && login.data().active) {
     const snap = await getDoc(doc(db, 'employees', login.data().employeeId));
-    if (snap.exists()) employee = { id: snap.id, name: snap.data().name };
+    if (snap.exists()) employee = { id: snap.id, name: snap.data().name, jobRole: snap.data().jobRole || '' };
   }
   return { email, isAdmin: admin.exists(), employee };
 }

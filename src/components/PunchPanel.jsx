@@ -107,7 +107,9 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
     <section className={`punch ${look}`} aria-label="Punch clock">
       <Swoosh />
       <div className="punch-now">
-        <h1 className="punch-name">{employee.name}</h1>
+        <h1 className="punch-name">
+          {employee.name} {employee.jobRole && <small>{employee.jobRole}</small>}
+        </h1>
         <p className="punch-state" role="status">
           {{ forgot: 'Shift still open', on: 'On the clock', off: 'Off the clock' }[look]}
         </p>

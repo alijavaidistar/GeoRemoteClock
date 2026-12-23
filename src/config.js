@@ -11,3 +11,11 @@ export const LEAVE_BATCH_DAYS = 5;
 
 export const MAX_NORMAL_SHIFT_HOURS = 16;
 export const MAX_FORGOT_SHIFT_HOURS = 24;
+
+export const ACCESS_LEVELS = [
+  ['employee', 'Employee'],
+  ['admin', 'Admin']
+];
+export const JOB_ROLES = [
+  'Engineer', 'Sales', 'Support', 'Operations', 'Production', 'Accounting', 'HR', 'Manager', 'Other'
+];

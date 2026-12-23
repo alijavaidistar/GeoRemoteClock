@@ -2,6 +2,19 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.4.0 - 2026-12-23
+
+One registration form for admins. Tested on a local computer only, not online yet.
+
+### Added
+- Access dropdown on the employee form: Employee or Admin
+- Job role dropdown on the employee form: Engineer, Sales, Support and more. It is only a label and does not change what someone can do
+- Job role shows next to the person's name on their clock
+
+### Changed
+- Admins are now part of the employee list instead of a separate box
+- Deactivating an admin also removes their admin access
+
 ## 0.3.0 - 2026-12-23
 
 PINs are gone. Google sign-in alone decides who you are and what you see. Tested on a local computer only, not online yet.
