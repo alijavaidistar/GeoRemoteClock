@@ -4,6 +4,8 @@ Every change to the app is listed here under its version, newest first.
 
 ## 0.7.0 - 2026-12-24
 
+Published to https://geo-remote-clock.web.app together with 0.6.0.
+
 ### Added
 - Punches on the same day are grouped, with the first in, last out, total break and total hours on top and every punch listed below
 - The time between two punches shows as a break. A gap of 4 hours or more shows as "off", because it is time between two shifts
