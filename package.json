@@ -1,7 +1,7 @@
 {
   "name": "geo-remote-clock",
   "private": true,
-  "version": "0.5.4",
+  "version": "0.5.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "local": "node scripts/local.mjs app",
     "test": "vitest run --project unit",
     "test:rules": "node scripts/local.mjs rules",
-    "import:check": "node scripts/local.mjs import"
+    "import:check": "node scripts/local.mjs import",
+    "import:live": "node scripts/import-live.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

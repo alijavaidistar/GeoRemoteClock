@@ -2,6 +2,14 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.5.5 - 2026-12-24
+
+The Google Sheet data is on Firebase. Every punch, total, time off day and balance was read back and matches the sheet.
+
+### Added
+- `npm run import:live` shows what would be imported. It saves only with `-- --go`, never overwrites anything, and compares everything afterwards
+- `npm run import:live -- --compare` compares Firebase with the sheet export without saving
+
 ## 0.5.4 - 2026-12-24
 
 First version published to https://geo-remote-clock.web.app, with the security rules. No staff data is in it yet.
