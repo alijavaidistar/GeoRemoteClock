@@ -2,6 +2,12 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.3 - 2026-12-24
+
+### Changed
+- Clocked in and clocked out messages show the person's own time, with Houston time next to it when they are in another time zone
+- The punch times table says that it shows Houston time
+
 ## 0.8.2 - 2026-12-24
 
 ### Added

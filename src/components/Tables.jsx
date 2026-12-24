@@ -72,7 +72,9 @@ export function SessionTable({ sessions, showNotes, action }) {
   const notes = showNotes && sessions.some((s) => s.note);
   return (
     <>
-      <div className="table-title">Punch times</div>
+      <div className="table-title">
+        Punch times <span className="table-note">Houston time</span>
+      </div>
       <div className="table-wrap">
         <table className="punches">
           <thead>

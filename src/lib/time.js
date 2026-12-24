@@ -130,6 +130,13 @@ export function officeTime(ms) {
   return formatIn(ms, OFFICE_TZ, TIME);
 }
 
+export function clockText(ms, tz) {
+  const clock = { hour: 'numeric', minute: '2-digit', hour12: true };
+  const local = formatIn(ms, tz, clock);
+  if (offsetMin(ms, tz) === offsetMin(ms, OFFICE_TZ)) return local;
+  return `${local} your time (${formatIn(ms, OFFICE_TZ, clock)} Houston time)`;
+}
+
 export function officeDayStart(ymd) {
   const [y, m, d] = ymd.split('-').map(Number);
   return wallToMs(y, m - 1, d, 0, 0, OFFICE_TZ);

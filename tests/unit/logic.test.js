@@ -3,7 +3,7 @@ import { checkLeave, leaveWindow } from '../../src/lib/leave.js';
 import { checkForgotOut, forgotNote, nextPunch, pickedOutMs, shiftHours } from '../../src/lib/punch.js';
 import { buildReport, workedOnDate } from '../../src/lib/report.js';
 import {
-  addDays, countWeekendDays, isYmd, msToOfficeInput, officeDate, officeDayStart, officeInputToMs,
+  addDays, clockText, countWeekendDays, isYmd, msToOfficeInput, officeDate, officeDayStart, officeInputToMs,
   officeTime, rangeFor, wallToMs, weekdaysBetween, zoneOptions
 } from '../../src/lib/time.js';
 
@@ -54,6 +54,13 @@ describe('dates and pay periods', () => {
     expect(officeTime(Date.UTC(2026, 11, 23, 15, 5))).toBe('09:05 AM');
     expect(officeDayStart('2026-12-23')).toBe(Date.UTC(2026, 11, 23, 6));
     expect(officeDayStart('2026-07-01')).toBe(Date.UTC(2026, 6, 1, 5));
+  });
+
+  test('messages show local time first and Houston time when it differs', () => {
+    const ms = wallToMs(2026, 11, 28, 9, 0, 'Asia/Karachi');
+    expect(clockText(ms, 'Asia/Karachi')).toBe('9:00 AM your time (10:00 PM Houston time)');
+    expect(clockText(ms, 'America/Chicago')).toBe('10:00 PM');
+    expect(clockText(ms, 'America/Mexico_City')).toBe('10:00 PM');
   });
 
   test('admin date inputs survive a round trip', () => {

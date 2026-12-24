@@ -5,7 +5,7 @@ import { db } from '../firebase.js';
 import { nextPunch, shiftHours } from '../lib/punch.js';
 import { buildReport, workedOnDate } from '../lib/report.js';
 import {
-  DAY, deviceZone, formatIn, officeDate, officeTime, round2, SHORT_DAY, zoneName, zoneWorks
+  clockText, DAY, deviceZone, formatIn, officeDate, round2, SHORT_DAY, zoneName, zoneWorks
 } from '../lib/time.js';
 import { useNow } from '../useNow.js';
 import { Swoosh } from './Brand.jsx';
@@ -50,10 +50,13 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
     setBusy(false);
   }
 
+  const device = deviceZone();
+  const zone = zoneWorks(device) ? device : OFFICE_TZ;
+
   const goIn = () =>
     run(async () => {
       const punch = await clockIn(db, employee.id);
-      return { kind: 'success', title: 'Clocked in', text: `${employee.name} at ${officeTime(punch.inMs)}`, closeAfter: 4000 };
+      return { kind: 'success', title: 'Clocked in', text: `${employee.name} at ${clockText(punch.inMs, zone)}`, closeAfter: 4000 };
     });
 
   const goOut = () =>
@@ -64,7 +67,7 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
       return {
         kind: 'success',
         title: 'Clocked out',
-        text: `${employee.name} at ${officeTime(punch.outMs)}. This shift: ${shiftHours(punch.inMs, punch.outMs)} hrs. Day total: ${buildReport(day, []).total} hrs.`,
+        text: `${employee.name} at ${clockText(punch.outMs, zone)}. This shift: ${shiftHours(punch.inMs, punch.outMs)} hrs. Day total: ${buildReport(day, []).total} hrs.`,
         closeAfter: 5000
       };
     });
@@ -75,7 +78,7 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
       return {
         kind: 'success',
         title: 'Fixed and clocked in',
-        text: `${formatIn(fixed.inMs, OFFICE_TZ, DAY)} closed at ${officeTime(fixed.outMs)} Houston time (${shiftHours(fixed.inMs, fixed.outMs)} hrs). ${employee.name} clocked in at ${officeTime(opened.inMs)}.`,
+        text: `Your shift from ${formatIn(fixed.inMs, zone, DAY)} was closed at ${clockText(fixed.outMs, zone)}. That is ${shiftHours(fixed.inMs, fixed.outMs)} hrs. Your new shift started at ${clockText(opened.inMs, zone)}.`,
         closeAfter: 7000
       };
     });
@@ -87,8 +90,6 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
     else setDialog({ kind: next });
   }
 
-  const device = deviceZone();
-  const zone = zoneWorks(device) ? device : OFFICE_TZ;
   const since = open && `${formatIn(open.inMs, zone, DAY)} at ${formatIn(open.inMs, zone, CLOCK)} (${zoneName(open.inMs, zone)})`;
 
   const today = officeDate(now);

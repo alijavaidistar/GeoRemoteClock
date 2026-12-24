@@ -151,6 +151,7 @@ small { font-size: inherit; }
 .stat-num { font-size: 1.65rem; font-weight: 660; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat-label { font-size: 0.9rem; color: var(--muted); }
 
+.table-note { margin-left: 6px; font-size: 0.88rem; font-weight: 500; color: var(--muted); }
 .table-title { font-weight: 640; margin: 18px 0 6px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
