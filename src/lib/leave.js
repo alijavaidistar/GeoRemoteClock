@@ -1,9 +1,11 @@
 import { HOURS_PER_LEAVE_DAY, MAX_LEAVE_DAYS_PER_REQUEST, MAX_PTO_DAYS_AHEAD } from '../config.js';
 import { addDays, countWeekendDays, isYmd, rangeFor, round2, weekdaysBetween } from './time.js';
 
-export const LEAVE_TYPES = ['PTO', 'SICK', 'UNPAID', 'TRAVEL'];
-export const LEAVE_LABEL = { PTO: 'PTO', SICK: 'Sick leave', UNPAID: 'Unpaid time off', TRAVEL: 'Travel' };
-export const LEAVE_TAG = { PTO: 'PTO', SICK: 'Sick', UNPAID: 'Unpaid', TRAVEL: 'Travel' };
+export const LEAVE_TYPES = ['PTO', 'SICK', 'TRAVEL'];
+export const LEAVE_LABEL = { PTO: 'Time off', SICK: 'Sick leave', TRAVEL: 'Travel' };
+export const LEAVE_TAG = { PTO: 'Time off', SICK: 'Sick', TRAVEL: 'Travel' };
+
+const inText = (type) => LEAVE_LABEL[type].toLowerCase();
 
 export function usesBalance(type) {
   return type === 'PTO' || type === 'SICK';
@@ -63,17 +65,17 @@ export function checkLeave({ type, start, end, today, taken, balances }) {
   }
 
   const clash = dates.find((d) => taken?.[d]);
-  if (clash) return { error: `${clash} is already booked as ${LEAVE_LABEL[taken[clash]]}.` };
+  if (clash) return { error: `${clash} is already booked as ${inText(taken[clash])}.` };
   const result = { dates, skippedWeekend: countWeekendDays(start, last) };
   if (!usesBalance(type)) return result;
 
   const balance = balanceOf(balances, type);
   if (balance.granted <= 0) {
-    return { error: `No ${LEAVE_LABEL[type]} has been allocated to you yet. Ask an admin.` };
+    return { error: `No ${inText(type)} has been allocated to you yet. Ask an admin.` };
   }
   if (dates.length > balance.remaining) {
     return {
-      error: `Not enough ${LEAVE_LABEL[type]} left: you have ${dayWord(balance.remaining)} and this needs ${dayWord(dates.length)}.`
+      error: `Not enough ${inText(type)} left: you have ${dayWord(balance.remaining)} and this needs ${dayWord(dates.length)}.`
     };
   }
 

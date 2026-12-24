@@ -71,25 +71,25 @@ describe('leave', () => {
     await assertFails(batch.commit());
   });
 
-  test('unpaid time off and travel book and cancel without touching the balance', async () => {
+  test('travel books and cancels without touching the balance', async () => {
     const [a, b] = weekdaysFrom(future, 2);
     expect((await bookLeave(amy(), AMY, 'amy@geometris.com', 'TRAVEL', [a])).error).toBe(null);
-    expect((await bookLeave(amy(), AMY, 'amy@geometris.com', 'UNPAID', [b])).error).toBe(null);
+    expect((await bookLeave(amy(), AMY, 'amy@geometris.com', 'TRAVEL', [b])).error).toBe(null);
     expect((await bookLeave(amy(), AMY, 'amy@geometris.com', 'PTO', [a])).error).toBeTruthy();
     const list = await listLeave(amy(), { employeeId: AMY, start: today });
-    expect(list.map((l) => l.type)).toEqual(['TRAVEL', 'UNPAID']);
+    expect(list.map((l) => l.type)).toEqual(['TRAVEL', 'TRAVEL']);
     expect(await getBalances(amy(), AMY)).toEqual({ ptoGranted: 10, ptoUsed: 0, sickGranted: 5, sickUsed: 0 });
     await cancelLeave(amy(), AMY, list[0].id);
     expect(await listLeave(amy(), { employeeId: AMY, start: today })).toHaveLength(1);
   });
 
-  test('unpaid time off and travel still follow the date and owner rules', async () => {
+  test('travel still follows the date and owner rules, and other types are refused', async () => {
     const past = nextWeekday(addDays(today, -3), -1);
-    for (const type of ['UNPAID', 'TRAVEL']) {
-      expect((await bookLeave(amy(), AMY, 'amy@geometris.com', type, [past])).error).toBeTruthy();
-      expect((await bookLeave(amy(), BOB, 'amy@geometris.com', type, [future])).error).toBeTruthy();
+    expect((await bookLeave(amy(), AMY, 'amy@geometris.com', 'TRAVEL', [past])).error).toBeTruthy();
+    expect((await bookLeave(amy(), BOB, 'amy@geometris.com', 'TRAVEL', [future])).error).toBeTruthy();
+    for (const type of ['UNPAID', 'HOLIDAY']) {
+      expect((await bookLeave(amy(), AMY, 'amy@geometris.com', type, [future])).error.code).toBe('permission-denied');
     }
-    expect((await bookLeave(amy(), AMY, 'amy@geometris.com', 'HOLIDAY', [future])).error).toBeTruthy();
     await bookLeave(amy(), AMY, 'amy@geometris.com', 'TRAVEL', [future]);
     await assertFails(updateDoc(doc(amy(), 'leave', `${AMY}_${future}`), { type: 'PTO' }));
   });

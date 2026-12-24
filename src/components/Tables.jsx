@@ -97,7 +97,7 @@ export function SessionTable({ sessions, showNotes, action }) {
   );
 }
 
-export function LeaveTable({ leave, action, title = 'Time off' }) {
+export function LeaveTable({ leave, action, title = 'Days off and travel' }) {
   if (!leave.length) return null;
   return (
     <>

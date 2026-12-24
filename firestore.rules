@@ -256,7 +256,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['employeeId', 'date', 'type', 'days', 'note', 'bookedAt', 'bookedBy'])
           && d.employeeId is string
           && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-          && d.type in ['PTO', 'SICK', 'UNPAID', 'TRAVEL']
+          && d.type in ['PTO', 'SICK', 'TRAVEL']
           && d.days is number
           && d.days > 0
           && d.days <= 1

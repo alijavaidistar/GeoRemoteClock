@@ -36,7 +36,6 @@ export function buildReport(punches, leave) {
     alsoWorkedDays: daysOff.filter((l) => l.alsoWorked).length,
     ptoHours: sumLeave('PTO', 'hours'),
     sickHours: sumLeave('SICK', 'hours'),
-    unpaidDays: sumLeave('UNPAID', 'days'),
     travelDays: sumLeave('TRAVEL', 'days')
   };
 }

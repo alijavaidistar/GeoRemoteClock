@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkLeave, leaveWindow } from '../../src/lib/leave.js';
+import { checkLeave, LEAVE_LABEL, LEAVE_TYPES, leaveWindow } from '../../src/lib/leave.js';
 import { checkForgotOut, forgotNote, nextPunch, pickedOutMs, shiftHours } from '../../src/lib/punch.js';
 import { buildReport, workedOnDate } from '../../src/lib/report.js';
 import {
@@ -171,7 +171,7 @@ describe('leave', () => {
     expect(checkLeave({ ...base, start: '2026-02-30' }).error).toMatch(/valid date/);
     expect(checkLeave({ ...base, type: 'OTHER' }).error).toMatch(/Choose a type/);
     expect(checkLeave({ ...base, end: '2026-12-31' }).error).toMatch(/you have 3 days and this needs 4 days/);
-    expect(checkLeave({ ...base, taken: { '2026-12-29': 'SICK' } }).error).toMatch(/already booked as Sick leave/);
+    expect(checkLeave({ ...base, taken: { '2026-12-29': 'SICK' } }).error).toMatch(/already booked as sick leave/);
     expect(checkLeave({ ...base, balances: {} }).error).toMatch(/allocated/);
     expect(checkLeave({ ...base, end: '2027-03-01', balances: { ptoGranted: 90 } }).error).toMatch(/at most 30/);
     expect(checkLeave({ ...base, start: '2027-12-27', end: '2027-12-27' }).error).toMatch(/year ahead/);
@@ -184,13 +184,17 @@ describe('leave', () => {
     expect(checkLeave(monday)).toEqual({ dates: ['2026-12-28', '2026-12-29'], skippedWeekend: 2 });
   });
 
-  test('unpaid time off and travel need no balance but keep the date rules', () => {
-    for (const type of ['UNPAID', 'TRAVEL']) {
-      const free = { ...base, type, balances: {}, end: '2027-01-15' };
-      expect(checkLeave(free).dates).toHaveLength(15);
-      expect(checkLeave({ ...free, start: '2026-12-22' }).error).toMatch(/today or a future day/);
-      expect(checkLeave({ ...free, taken: { '2026-12-28': 'TRAVEL' } }).error).toMatch(/already booked as Travel/);
-    }
+  test('travel needs no balance but keeps the date rules', () => {
+    const trip = { ...base, type: 'TRAVEL', balances: {}, end: '2027-01-15' };
+    expect(checkLeave(trip).dates).toHaveLength(15);
+    expect(checkLeave({ ...trip, start: '2026-12-22' }).error).toMatch(/today or a future day/);
+    expect(checkLeave({ ...trip, taken: { '2026-12-28': 'TRAVEL' } }).error).toMatch(/already booked as travel/);
+  });
+
+  test('the only choices are time off, sick and travel', () => {
+    expect(LEAVE_TYPES.map((type) => LEAVE_LABEL[type])).toEqual(['Time off', 'Sick leave', 'Travel']);
+    expect(checkLeave({ ...base, type: 'UNPAID' }).error).toMatch(/Choose a type/);
+    expect(checkLeave({ ...base, balances: {} }).error).toBe('No time off has been allocated to you yet. Ask an admin.');
   });
 });
 
@@ -218,12 +222,12 @@ describe('reports', () => {
     expect(workedOnDate(r.sessions, '2026-12-23')).toBe(11.5);
   });
 
-  test('unpaid time off and travel count days, add no hours and are not paid twice', () => {
+  test('travel counts days, adds no hours and is not paid twice', () => {
     const r = buildReport(punches, [
       { id: 't', date: '2026-12-23', type: 'TRAVEL', days: 1 },
-      { id: 'u', date: '2026-12-29', type: 'UNPAID', days: 0.5 }
+      { id: 'u', date: '2026-12-29', type: 'TRAVEL', days: 0.5 }
     ]);
-    expect(r).toMatchObject({ total: 11.5, ptoHours: 0, sickHours: 0, travelDays: 1, unpaidDays: 0.5, alsoWorkedDays: 0 });
+    expect(r).toMatchObject({ total: 11.5, ptoHours: 0, sickHours: 0, travelDays: 1.5, alsoWorkedDays: 0 });
   });
 
   test('empty report', () => {

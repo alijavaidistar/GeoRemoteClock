@@ -7,7 +7,13 @@ import { LEAVE_LABEL, usesBalance } from '../lib/leave.js';
 import { officeDate, officeTime, round2 } from '../lib/time.js';
 import { leaveIdOf, usedField } from './leave.js';
 
-const BALANCE_FIELDS = ['ptoGranted', 'ptoUsed', 'sickGranted', 'sickUsed'];
+const BALANCE_LABELS = {
+  ptoGranted: 'time off given',
+  ptoUsed: 'time off used',
+  sickGranted: 'sick days given',
+  sickUsed: 'sick days used'
+};
+const BALANCE_FIELDS = Object.keys(BALANCE_LABELS);
 
 export function cleanEmail(value) {
   return String(value || '').trim().toLowerCase();
@@ -137,7 +143,7 @@ export async function updateEmployee(db, admin, before, wanted) {
     .filter((f) => before[f] !== after[f])
     .map((f) => `${labels[f]}: ${before[f] === '' ? 'none' : before[f]} -> ${after[f]}`);
   const balanceChanges = BALANCE_FIELDS.filter((f) => before.balances[f] !== after.balances[f]);
-  changes.push(...balanceChanges.map((f) => `${f}: ${before.balances[f]} -> ${after.balances[f]}`));
+  changes.push(...balanceChanges.map((f) => `${BALANCE_LABELS[f]}: ${before.balances[f]} -> ${after.balances[f]}`));
   if (!changes.length) return;
 
   const batch = writeBatch(db);

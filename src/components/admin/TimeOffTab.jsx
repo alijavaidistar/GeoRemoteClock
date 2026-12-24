@@ -85,7 +85,7 @@ export default function TimeOffTab({ admin, employees, refresh, memory }) {
             {busy ? 'Saving…' : 'Add'}
           </button>
         </form>
-        <p className="muted">Any date works here, including past days. PTO and sick days update the balance. Unpaid time off and travel do not.</p>
+        <p className="muted">Any date works here, including past days. Time off and sick days update the balance. Travel does not.</p>
         {error && (
           <div className="notice bad" role="alert">
             {error}

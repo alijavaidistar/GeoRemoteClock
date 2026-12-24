@@ -2,6 +2,14 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.7 - 2026-12-24
+
+### Changed
+- PTO is now called Time off everywhere. Balances and past days stay the same
+
+### Removed
+- Unpaid time off. The choices are Time off, Sick leave and Travel
+
 ## 0.8.6 - 2026-12-24
 
 ### Changed

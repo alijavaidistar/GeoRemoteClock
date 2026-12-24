@@ -6,8 +6,7 @@ import { shortDate } from '../lib/time.js';
 import Modal, { Result } from './Modal.jsx';
 
 function typeHint(type, balances) {
-  if (type === 'UNPAID') return 'Not paid, and not taken from your PTO.';
-  if (type === 'TRAVEL') return 'Shows that you are traveling for work. Not taken from your PTO.';
+  if (type === 'TRAVEL') return 'Shows that you are traveling for work. Not taken from your time off.';
   const { remaining, granted } = balanceOf(balances, type);
   return `${remaining} of ${dayWord(granted)} left.`;
 }

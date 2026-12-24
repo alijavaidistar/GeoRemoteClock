@@ -106,9 +106,8 @@ export default function ReportsTab({ admin, employees, refresh, memory }) {
         <div className="stats-row">
           <Stat value={people.length} label="Employees" />
           <Stat value={sum('total')} label="Hours worked" />
-          <Stat value={sum('ptoHours')} label="PTO hours" />
+          <Stat value={sum('ptoHours')} label="Time off hours" />
           <Stat value={sum('sickHours')} label="Sick hours" />
-          <Stat value={Number(sum('unpaidDays'))} label="Unpaid days" />
           <Stat value={Number(sum('travelDays'))} label="Travel days" />
           <Stat value={employees.filter((e) => e.openPunchId).length} label="Clocked in now" />
           <Stat value={people.reduce((n, p) => n + p.report.editedCount, 0)} label="Edited punches" />
@@ -131,13 +130,12 @@ export default function ReportsTab({ admin, employees, refresh, memory }) {
               </p>
             </div>
             <div className="totals">
-              <Total value={report.ptoHours} label="PTO hrs" />
+              <Total value={report.ptoHours} label="Time off hrs" />
               <Total value={report.sickHours} label="Sick hrs" />
-              {report.unpaidDays > 0 && <Total value={report.unpaidDays} label="Unpaid days" digits={1} />}
               {report.travelDays > 0 && <Total value={report.travelDays} label="Travel days" digits={1} />}
             </div>
             <div className="muted">
-              Balance left · PTO <strong>{dayWord(pto.remaining)}</strong> of {pto.granted} · Sick{' '}
+              Balance left · Time off <strong>{dayWord(pto.remaining)}</strong> of {pto.granted} · Sick{' '}
               <strong>{dayWord(sick.remaining)}</strong> of {sick.granted}
             </div>
             <SessionTable

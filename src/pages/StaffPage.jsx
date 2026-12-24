@@ -131,13 +131,13 @@ function StaffClock({ session }) {
 
       <section className="block">
         <div className="block-head">
-          <h2>Time off</h2>
+          <h2>Days off</h2>
           <button className="btn primary" type="button" onClick={() => setRequesting(true)}>
             Request time off or travel
           </button>
         </div>
         <div className="balances">
-          <Balance label="PTO" balance={balanceOf(data.balances, 'PTO')} />
+          <Balance label="Time off" balance={balanceOf(data.balances, 'PTO')} />
           <Balance label="Sick leave" balance={balanceOf(data.balances, 'SICK')} />
         </div>
         {later.length > 0 && (
@@ -168,9 +168,8 @@ function StaffClock({ session }) {
               </p>
             </div>
             <div className="totals">
-              <Total value={report.ptoHours} label="PTO hrs" />
+              <Total value={report.ptoHours} label="Time off hrs" />
               <Total value={report.sickHours} label="Sick hrs" />
-              {report.unpaidDays > 0 && <Total value={report.unpaidDays} label="Unpaid days" digits={1} />}
               {report.travelDays > 0 && <Total value={report.travelDays} label="Travel days" digits={1} />}
             </div>
             <SessionTable sessions={report.sessions} />

@@ -8,8 +8,8 @@ import { officeDate } from '../../lib/time.js';
 import Modal from '../Modal.jsx';
 
 const BALANCES = [
-  ['ptoGranted', 'PTO days given'],
-  ['ptoUsed', 'PTO days used'],
+  ['ptoGranted', 'Time off days given'],
+  ['ptoUsed', 'Time off days used'],
   ['sickGranted', 'Sick days given'],
   ['sickUsed', 'Sick days used']
 ];
@@ -217,7 +217,7 @@ export default function EmployeesTab({ admin, isSuper, people, employees, refres
               <th>Job role</th>
               <th>Access</th>
               <th>Email</th>
-              <th>PTO left</th>
+              <th>Time off left</th>
               <th>Sick left</th>
               <th>Status</th>
               <th aria-label="Actions" />
