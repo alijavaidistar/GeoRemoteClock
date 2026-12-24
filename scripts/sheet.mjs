@@ -211,11 +211,17 @@ export function applyPeople(sheet, peopleCsv) {
   const emails = new Set();
   const left = new Set();
   const newPeople = [];
+  const addYourself = [];
+  const hasData = new Set([...sheet.punches, ...sheet.leave].map((x) => x.employeeId));
 
   rows.filter((r) => !sheet.employees.some((e) => e.id === slug(r.Name))).forEach((r) => report(r.line, 'Name is not in the sheet'));
 
   const employees = sheet.employees.flatMap((e) => {
     const row = byId.get(e.id);
+    if (!row && !hasData.has(e.id)) {
+      addYourself.push(e.name);
+      return [];
+    }
     if (!row) {
       newPeople.push(e.name);
       const email = placeholderEmail(e.name);
@@ -252,6 +258,7 @@ export function applyPeople(sheet, peopleCsv) {
       leave: sheet.leave.length - sheet.leave.filter(kept).length
     },
     newPeople,
+    addYourself,
     placeholders: employees.filter((e) => e.email.startsWith(PLACEHOLDER)).length
   };
 }

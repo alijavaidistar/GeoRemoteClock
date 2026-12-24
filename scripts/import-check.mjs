@@ -136,7 +136,8 @@ for (const e of sheet.employees) {
 console.log(`CHECK people ${sheet.employees.length} | punches ${sheet.punches.length} | leave days ${sheet.leave.length} | open shifts ${sheet.openShifts.size} | blank rows ${sheet.blankLines.length}`);
 console.log(`CHECK pay periods ${periods.size} | person-periods compared ${compared} | hours: sheet ${sheetHours.toFixed(2)}, database ${databaseHours.toFixed(2)}`);
 console.log(`CHECK left out on purpose: ${sheet.leftOut.people} people, ${sheet.leftOut.punches} punches, ${sheet.leftOut.leave} leave days | placeholder emails ${sheet.placeholders}`);
-console.log(`CHECK new people not in the list yet: ${sheet.newPeople.join(', ') || 'none'}`);
+console.log(`CHECK not in the list but have punches, so imported: ${sheet.newPeople.join(', ') || 'none'}`);
+console.log(`CHECK not in the list and no punches, add them yourself: ${sheet.addYourself.join(', ') || 'none'}`);
 console.log(`CHECK rows that could not be converted: ${sheet.problems.length}`);
 sheet.problems.forEach((p) => console.log(`CHECK   row ${p.line}: ${p.text}`));
 console.log(`CHECK differences: ${wrong.length}`);

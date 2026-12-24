@@ -107,6 +107,15 @@ describe('converting the sheet', () => {
     expect(filled.placeholders).toBe(0);
   });
 
+  test('someone not in the list and without punches is left out but named', () => {
+    const quiet = convertSheet(`${people}\r\n3333,Cam New,TRUE,10,4,,`, punchSheet());
+    const result = applyPeople(quiet, list('Ana Peña,,,,yes', 'Ben Test,,,,yes'));
+    expect(result.problems).toEqual([]);
+    expect(result.addYourself).toEqual(['Cam New']);
+    expect(result.newPeople).toEqual([]);
+    expect(result.employees.map((e) => e.name)).toEqual(['Ana Peña', 'Ben Test']);
+  });
+
   test('someone in the sheet but not in the list is added as new with all their data', () => {
     const result = applyPeople(both, list('Ben Test,,,,no'));
     expect(result.problems).toEqual([]);

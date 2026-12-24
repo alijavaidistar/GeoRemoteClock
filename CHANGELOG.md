@@ -2,6 +2,11 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.5.4 - 2026-12-24
+
+### Changed
+- Anyone who is not in the people list and has no punches or time off is left out of the import. The check names them so an admin can add them by hand
+
 ## 0.5.3 - 2026-12-24
 
 ### Changed
