@@ -2,6 +2,14 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.1 - 2026-12-24
+
+Tools for switch day. Nothing changes on the site.
+
+### Added
+- `npm run import:live -- --sync` brings in only what changed in the sheet since the last export: new punches, finished shifts, time off, balances and who is on the clock
+- Changes made on the live site are kept. If something changed in both places, it stops and lists it
+
 ## 0.8.0 - 2026-12-24
 
 Published to https://geo-remote-clock.web.app.

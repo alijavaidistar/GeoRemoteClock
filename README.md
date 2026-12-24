@@ -11,7 +11,7 @@ Time clock for Geometris staff. React pages, Firebase sign-in, and a Firestore d
 | `npm test` | Tests the dates, hours and leave rules |
 | `npm run test:rules` | Tests the database security rules |
 | `npm run import:check` | Checks the sheet export in `import-data` against a test database. That folder is never saved to GitHub |
-| `npm run import:live` | Shows what would be imported to Firebase. Add `-- --go` to import or `-- --compare` to only compare |
+| `npm run import:live` | Shows what would be imported to Firebase. Add `-- --go` to import, `-- --compare` to only compare, or `-- --sync` to see what changed since the last export (`-- --sync --go` saves it) |
 | `npm run build` | Builds the site into `dist` |
 
 `npm run local` and `npm run test:rules` need Java 25 or newer. They look in `C:/geo/tools/jre25` first, or in the folder set in `GEO_JAVA_DIR`.
