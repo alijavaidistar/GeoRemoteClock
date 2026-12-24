@@ -210,14 +210,17 @@ export function applyPeople(sheet, peopleCsv) {
   const byId = new Map(rows.map((r) => [slug(r.Name), r]));
   const emails = new Set();
   const left = new Set();
+  const newPeople = [];
 
   rows.filter((r) => !sheet.employees.some((e) => e.id === slug(r.Name))).forEach((r) => report(r.line, 'Name is not in the sheet'));
 
   const employees = sheet.employees.flatMap((e) => {
     const row = byId.get(e.id);
     if (!row) {
-      report(0, `${e.name} is missing`);
-      return [];
+      newPeople.push(e.name);
+      const email = placeholderEmail(e.name);
+      emails.add(email);
+      return [{ ...e, email, access: 'employee', jobRole: '' }];
     }
     const wanted = row['Import (yes or no)'].toLowerCase();
     if (wanted !== 'yes' && wanted !== 'no') report(row.line, 'Import has to be yes or no');
@@ -248,6 +251,7 @@ export function applyPeople(sheet, peopleCsv) {
       punches: sheet.punches.length - sheet.punches.filter(kept).length,
       leave: sheet.leave.length - sheet.leave.filter(kept).length
     },
+    newPeople,
     placeholders: employees.filter((e) => e.email.startsWith(PLACEHOLDER)).length
   };
 }

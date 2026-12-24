@@ -107,12 +107,19 @@ describe('converting the sheet', () => {
     expect(filled.placeholders).toBe(0);
   });
 
+  test('someone in the sheet but not in the list is added as new with all their data', () => {
+    const result = applyPeople(both, list('Ben Test,,,,no'));
+    expect(result.problems).toEqual([]);
+    expect(result.newPeople).toEqual(['Ana Peña']);
+    expect(result.employees[0]).toMatchObject({ email: 'todo.ana-pena@geometris.com', access: 'employee', jobRole: '' });
+    expect(result.punches).toHaveLength(1);
+  });
+
   test('mistakes in the people list are reported', () => {
     const texts = (...rows) => applyPeople(both, list(...rows)).problems.map((p) => p.text).join(' | ');
     expect(texts('Ana Peña,ana@gmail.com,,Employee,yes', 'Ben Test,,,,no')).toMatch(/not a company email/);
     expect(texts('Ana Peña,,,Boss,yes', 'Ben Test,,,,no')).toMatch(/Employee or Admin/);
     expect(texts('Ana Peña,,,,maybe', 'Ben Test,,,,no')).toMatch(/yes or no/);
-    expect(texts('Ben Test,,,,no')).toMatch(/Ana Peña is missing/);
     expect(texts('Ana Peña,,,,yes', 'Ben Test,,,,no', 'Zed,,,,yes')).toMatch(/not in the sheet/);
     expect(texts('Ana Peña,a@geometris.com,,,yes', 'Ben Test,a@geometris.com,,,yes')).toMatch(/used twice/);
   });

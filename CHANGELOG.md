@@ -2,6 +2,11 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.5.3 - 2026-12-24
+
+### Changed
+- Anyone in the sheet who is not in the people list is now imported as a new employee with a placeholder email, and named in the check
+
 ## 0.5.2 - 2026-12-24
 
 ### Added
