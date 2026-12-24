@@ -2,6 +2,13 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.4 - 2026-12-24
+
+Compared with the old Google Script on the real data and thousands of made-up cases.
+
+### Fixed
+- A time off request that starts or ends on a weekend now skips the weekend like the old clock did, instead of being refused
+
 ## 0.8.3 - 2026-12-24
 
 ### Changed

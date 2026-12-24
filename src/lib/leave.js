@@ -36,28 +36,30 @@ export function checkLeave({ type, start, end, today, taken, balances }) {
   if (!isYmd(start) || !isYmd(last)) return { error: 'Pick a valid date.' };
   if (last < start) return { error: 'The last day is before the first day.' };
 
-  const window = leaveWindow(type, today);
-  if (type === 'SICK' && last > window.max) {
-    return { error: 'Sick leave can only be recorded for today or a day already past.' };
-  }
-  if (type === 'SICK' && start < window.min) {
-    return {
-      error: `Sick leave only goes back to the start of this pay period (${window.min}). Ask an admin for anything earlier.`
-    };
-  }
-  if (type !== 'SICK' && start < window.min) {
-    return { error: `${LEAVE_LABEL[type]} can only be booked for today or a future day.` };
-  }
-  if (type !== 'SICK' && last > window.max) {
-    return { error: `${LEAVE_LABEL[type]} can only be booked up to a year ahead.` };
-  }
-
   const dates = weekdaysBetween(start, last);
   if (!dates.length) return { error: 'That is a weekend - weekends are not counted as leave.' };
   if (dates.length > MAX_LEAVE_DAYS_PER_REQUEST) {
     return {
       error: `That is ${dates.length} working days. Please book at most ${MAX_LEAVE_DAYS_PER_REQUEST} at a time.`
     };
+  }
+
+  const window = leaveWindow(type, today);
+  for (const date of dates) {
+    if (type === 'SICK' && date > window.max) {
+      return { error: 'Sick leave can only be recorded for today or a day already past.' };
+    }
+    if (type === 'SICK' && date < window.min) {
+      return {
+        error: `Sick leave only goes back to the start of this pay period (${window.min}). Ask an admin for anything earlier.`
+      };
+    }
+    if (type !== 'SICK' && date < window.min) {
+      return { error: `${LEAVE_LABEL[type]} can only be booked for today or a future day.` };
+    }
+    if (type !== 'SICK' && date > window.max) {
+      return { error: `${LEAVE_LABEL[type]} can only be booked up to a year ahead.` };
+    }
   }
 
   const clash = dates.find((d) => taken?.[d]);

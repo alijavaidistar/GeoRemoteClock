@@ -173,6 +173,13 @@ describe('leave', () => {
     expect(checkLeave({ ...base, start: '2027-12-27', end: '2027-12-27' }).error).toMatch(/year ahead/);
   });
 
+  test('a weekend at the edge of a request is skipped, not refused', () => {
+    const friday = { ...base, type: 'SICK', today: '2027-01-08', start: '2027-01-07', end: '2027-01-10' };
+    expect(checkLeave(friday)).toEqual({ dates: ['2027-01-07', '2027-01-08'], skippedWeekend: 2 });
+    const monday = { ...base, today: '2026-12-28', start: '2026-12-26', end: '2026-12-29' };
+    expect(checkLeave(monday)).toEqual({ dates: ['2026-12-28', '2026-12-29'], skippedWeekend: 2 });
+  });
+
   test('unpaid time off and travel need no balance but keep the date rules', () => {
     for (const type of ['UNPAID', 'TRAVEL']) {
       const free = { ...base, type, balances: {}, end: '2027-01-15' };
