@@ -16,11 +16,12 @@ if (existsSync(javaRoot)) {
 
 const inner = {
   rules: ['firestore', 'npx vitest run --project rules'],
+  import: ['firestore', 'node scripts/import-check.mjs'],
   app: ['auth,firestore', 'node scripts/seed.mjs && npx vite --mode emulator']
 }[process.argv[2]];
 
 if (!inner) {
-  console.error('Use: node scripts/local.mjs rules | app');
+  console.error('Use: node scripts/local.mjs rules | app | import');
   process.exit(1);
 }
 

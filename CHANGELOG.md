@@ -2,6 +2,14 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.5.1 - 2026-12-24
+
+Getting ready to move the Google Sheet data. Nothing is imported to Firebase yet.
+
+### Added
+- `npm run import:check` loads the exported sheet into a test database on this computer and compares every punch, total, leave day and balance with the sheet
+- Rows that cannot be converted are listed with their row number and never skipped quietly
+
 ## 0.5.0 - 2026-12-23
 
 More kinds of time off, and a demo other devices can open. Tested on a local computer only, not online yet.
