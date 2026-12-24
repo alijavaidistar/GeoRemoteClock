@@ -14,7 +14,8 @@ export const MAX_FORGOT_SHIFT_HOURS = 24;
 
 export const ACCESS_LEVELS = [
   ['employee', 'Employee'],
-  ['admin', 'Admin']
+  ['admin', 'Admin'],
+  ['super', 'Super admin']
 ];
 export const JOB_ROLES = [
   'Engineer', 'Sales', 'Support', 'Operations', 'Production', 'Accounting', 'HR', 'Manager', 'Other'

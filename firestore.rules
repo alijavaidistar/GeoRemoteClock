@@ -19,6 +19,19 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(myEmail()));
     }
 
+    function isSuper() {
+      return isAdmin()
+        && get(/databases/$(database)/documents/admins/$(myEmail())).data.get('level', 'admin') == 'super';
+    }
+
+    function belongsToAdmin(email) {
+      return exists(/databases/$(database)/documents/admins/$(email.lower()));
+    }
+
+    function canManage(email) {
+      return isAdmin() && (isSuper() || !belongsToAdmin(email));
+    }
+
     function myLogin() {
       return get(/databases/$(database)/documents/logins/$(myEmail())).data;
     }
@@ -49,35 +62,44 @@ service cloud.firestore {
     match /admins/{email} {
       allow get: if isAdmin() || (signedIn() && email == myEmail());
       allow list: if isAdmin();
-      allow create, update: if isAdmin()
+      allow create, update: if isSuper()
+        && email != myEmail()
         && email.matches('^[a-z0-9._%+-]+@geometris[.]com$')
-        && request.resource.data.keys().hasOnly(['name', 'addedBy', 'addedAt'])
-        && request.resource.data.name is string;
-      allow delete: if isAdmin() && email != myEmail();
+        && request.resource.data.keys().hasOnly(['name', 'level', 'addedBy', 'addedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.level in ['admin', 'super'];
+      allow delete: if isSuper() && email != myEmail();
     }
 
     match /logins/{email} {
       allow get: if isAdmin() || (signedIn() && email == myEmail());
       allow list: if isAdmin();
-      allow create, update: if isAdmin()
+      allow create, update: if canManage(email)
         && email.matches('^[a-z0-9._%+-]+@geometris[.]com$')
         && request.resource.data.keys().hasOnly(['employeeId', 'active'])
         && request.resource.data.employeeId is string
         && request.resource.data.active is bool;
-      allow delete: if isAdmin();
+      allow delete: if canManage(email);
     }
 
     match /employees/{id} {
+      function validEmployee() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'email', 'active', 'jobRole', 'createdAt'])
+          && d.name is string
+          && d.name.size() > 0
+          && d.email is string
+          && d.active is bool
+          && d.get('jobRole', '') is string
+          && d.get('jobRole', '').size() <= 40;
+      }
+
       allow get: if isAdmin() || isEmployee(id);
       allow list: if isAdmin();
-      allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'email', 'active', 'jobRole', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.email is string
-        && request.resource.data.active is bool
-        && request.resource.data.get('jobRole', '') is string
-        && request.resource.data.get('jobRole', '').size() <= 40;
+      allow create: if canManage(request.resource.data.email) && validEmployee();
+      allow update: if canManage(resource.data.email)
+        && canManage(request.resource.data.email)
+        && validEmployee();
     }
 
     match /status/{id} {

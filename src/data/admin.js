@@ -40,13 +40,18 @@ export async function listPeople(db) {
   );
   const balanceById = new Map(balances.docs.map((d) => [d.id, d.data()]));
   const openById = new Map(statuses.docs.map((d) => [d.id, d.data().openPunchId]));
-  const adminNames = new Map(admins.docs.map((d) => [d.id, d.data().name || '']));
+  const adminByEmail = new Map(admins.docs.map((d) => [d.id, d.data()]));
+  const accessOf = (email) => {
+    if (!adminByEmail.has(email)) return 'employee';
+    return adminByEmail.get(email).level === 'super' ? 'super' : 'admin';
+  };
 
+  const registered = new Set();
   const people = employees.docs.map((d) => {
     const { name, email, active, jobRole = '' } = d.data();
     const balance = balanceById.get(d.id) || {};
-    const access = adminNames.has(email) ? 'admin' : 'employee';
-    adminNames.delete(email);
+    const access = accessOf(email);
+    registered.add(email);
     return {
       id: d.id,
       registered: true,
@@ -60,7 +65,8 @@ export async function listPeople(db) {
     };
   });
 
-  adminNames.forEach((name, email) => {
+  adminByEmail.forEach(({ name }, email) => {
+    if (registered.has(email)) return;
     people.push({
       id: `admin:${email}`,
       registered: false,
@@ -68,7 +74,7 @@ export async function listPeople(db) {
       email,
       active: true,
       jobRole: '',
-      access: 'admin',
+      access: accessOf(email),
       openPunchId: null,
       balances: noBalances()
     });
@@ -85,11 +91,18 @@ async function assertEmailFree(db, email, employeeId) {
 }
 
 function saveAccess(batch, db, admin, before, after) {
-  const was = before?.access === 'admin' ? before.email : '';
-  const will = after.active && after.access === 'admin' ? after.email : '';
-  if (was === will) return;
-  if (was) batch.delete(doc(db, 'admins', was));
-  if (will) batch.set(doc(db, 'admins', will), { name: after.name, addedBy: admin, addedAt: serverTimestamp() });
+  const was = before && before.access !== 'employee' ? before.email : '';
+  const will = after.active && after.access !== 'employee' ? after.email : '';
+  if (was === will && (!will || before.access === after.access)) return;
+  if (was && was !== will) batch.delete(doc(db, 'admins', was));
+  if (will) {
+    batch.set(doc(db, 'admins', will), {
+      name: after.name,
+      level: after.access,
+      addedBy: admin,
+      addedAt: serverTimestamp()
+    });
+  }
 }
 
 export async function addEmployee(db, admin, after, adminOnly = null) {

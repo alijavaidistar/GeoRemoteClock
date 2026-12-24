@@ -2,6 +2,16 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.6.0 - 2026-12-24
+
+### Added
+- Super admin, a third choice in the Access dropdown. Only a super admin can make someone an admin, switch an admin off or on, or make another super admin
+- The security rules enforce this, so a normal admin cannot get around it
+
+### Changed
+- Normal admins can no longer edit people who are admins. They still manage employees, punches and time off
+- Nobody can change their own access
+
 ## 0.5.5 - 2026-12-24
 
 The Google Sheet data is on Firebase. Every punch, total, time off day and balance was read back and matches the sheet.

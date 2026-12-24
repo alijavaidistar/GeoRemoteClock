@@ -16,7 +16,7 @@ const env = await initializeTestEnvironment({
   firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 }
 });
 await env.clearFirestore();
-await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'admins', ADMIN), { name: 'Import check' }));
+await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'admins', ADMIN), { name: 'Import check', level: 'super' }));
 
 const db = env
   .authenticatedContext('import-check', {

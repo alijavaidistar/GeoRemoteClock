@@ -8,6 +8,7 @@ export const HOUR = 3600000;
 export const AMY = 'amyId';
 export const BOB = 'bobId';
 export const ADMIN = 'boss@geometris.com';
+export const MANAGER = 'manager@geometris.com';
 export const today = officeDate(Date.now());
 
 let env;
@@ -41,6 +42,7 @@ export function as(email, token = {}) {
 export const amy = () => as('amy@geometris.com');
 export const bob = () => as('bob@geometris.com');
 export const boss = () => as(ADMIN);
+export const manager = () => as(MANAGER);
 
 export function seed(fn) {
   return env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
@@ -72,7 +74,10 @@ export function useRules(name) {
   beforeEach(async () => {
     await env.clearFirestore();
     await seed(async (db) => {
-      const writes = [setDoc(doc(db, 'admins', ADMIN), { name: 'Boss' })];
+      const writes = [
+        setDoc(doc(db, 'admins', ADMIN), { name: 'Boss', level: 'super' }),
+        setDoc(doc(db, 'admins', MANAGER), { name: 'Manager' })
+      ];
       for (const [id, person] of [[AMY, 'Amy'], [BOB, 'Bob']]) {
         const email = `${person.toLowerCase()}@geometris.com`;
         writes.push(

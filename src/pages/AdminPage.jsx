@@ -37,7 +37,7 @@ export default function AdminPage({ session }) {
   return (
     <Shell
       session={session}
-      badge="ADMIN"
+      badge={session.profile.isSuper ? 'SUPER ADMIN' : 'ADMIN'}
       wide
       links={session.profile.employee ? [{ to: '/clock', label: 'My clock' }] : []}
     >
@@ -56,6 +56,7 @@ export default function AdminPage({ session }) {
       {people ? (
         <Current
           admin={session.profile.email}
+          isSuper={session.profile.isSuper}
           people={people}
           employees={people.filter((p) => p.registered)}
           refresh={refresh}

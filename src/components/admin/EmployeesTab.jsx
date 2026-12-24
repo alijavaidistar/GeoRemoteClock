@@ -16,10 +16,11 @@ const BALANCES = [
 
 const ACCESS_HINTS = {
   employee: 'Sees only their own clock, hours and time off.',
-  admin: 'Sees everyone and can change punches, time off and employees.'
+  admin: 'Sees everyone and can change punches, time off and employees.',
+  super: 'Everything an admin can do, and decides who is an admin.'
 };
 
-function EmployeeEditor({ admin, person, onClose, onSaved }) {
+function EmployeeEditor({ admin, isSuper, person, onClose, onSaved }) {
   const existing = person?.registered ? person : null;
   const self = person?.email === admin;
   const [name, setName] = useState(person?.name || '');
@@ -33,6 +34,9 @@ function EmployeeEditor({ admin, person, onClose, onSaved }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const accessHint = self
+    ? 'You cannot change your own access.'
+    : `${ACCESS_HINTS[access]}${isSuper ? '' : ' Only the super admin can make someone an admin.'}`;
   const roles = jobRole && !JOB_ROLES.includes(jobRole) ? [jobRole, ...JOB_ROLES] : JOB_ROLES;
 
   async function save(e) {
@@ -87,7 +91,7 @@ function EmployeeEditor({ admin, person, onClose, onSaved }) {
           </label>
           <label className="field">
             <span className="field-label">Access</span>
-            <select value={access} disabled={self || !active} onChange={(e) => setAccess(e.target.value)}>
+            <select value={access} disabled={self || !active || !isSuper} onChange={(e) => setAccess(e.target.value)}>
               {ACCESS_LEVELS.map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
@@ -96,7 +100,7 @@ function EmployeeEditor({ admin, person, onClose, onSaved }) {
             </select>
           </label>
         </div>
-        <p className="access-hint">{self ? 'You cannot change your own access.' : ACCESS_HINTS[access]}</p>
+        <p className="access-hint">{accessHint}</p>
         <div className="field-grid">
           {BALANCES.filter(([key]) => existing || key.endsWith('Granted')).map(([key, label]) => (
             <label className="field" key={key}>
@@ -142,13 +146,19 @@ function EmployeeEditor({ admin, person, onClose, onSaved }) {
   );
 }
 
+function Access({ level }) {
+  if (level === 'super') return <span className="tag super">Super admin</span>;
+  if (level === 'admin') return <span className="tag pto">Admin</span>;
+  return 'Employee';
+}
+
 function Status({ person }) {
   if (!person.registered) return 'Not registered';
   if (!person.active) return 'Not active';
   return person.openPunchId ? <span className="tag on">clocked in</span> : 'Active';
 }
 
-export default function EmployeesTab({ admin, people, employees, refresh }) {
+export default function EmployeesTab({ admin, isSuper, people, employees, refresh }) {
   const [editing, setEditing] = useState(null);
   const [saved, setSaved] = useState('');
   const [error, setError] = useState('');
@@ -214,7 +224,7 @@ export default function EmployeesTab({ admin, people, employees, refresh }) {
               <tr key={p.id} className={p.active ? '' : 'inactive'}>
                 <td>{p.name}</td>
                 <td>{p.jobRole || <span className="zero">Not set</span>}</td>
-                <td>{p.access === 'admin' ? <span className="tag pto">Admin</span> : 'Employee'}</td>
+                <td><Access level={p.access} /></td>
                 <td>{p.email}</td>
                 <td>{left(p, 'PTO')}</td>
                 <td>{left(p, 'SICK')}</td>
@@ -222,9 +232,11 @@ export default function EmployeesTab({ admin, people, employees, refresh }) {
                   <Status person={p} />
                 </td>
                 <td className="row-actions">
-                  <button className="link" type="button" onClick={() => setEditing({ person: p })}>
-                    {p.registered ? 'Edit' : 'Register'}
-                  </button>
+                  {(isSuper || p.access === 'employee') && (
+                    <button className="link" type="button" onClick={() => setEditing({ person: p })}>
+                      {p.registered ? 'Edit' : 'Register'}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -232,9 +244,12 @@ export default function EmployeesTab({ admin, people, employees, refresh }) {
         </table>
       </div>
 
+      {!isSuper && <p className="muted">Only the super admin can change people who are admins.</p>}
+
       {editing && (
         <EmployeeEditor
           admin={admin}
+          isSuper={isSuper}
           person={editing.person || null}
           onClose={() => setEditing(null)}
           onSaved={(message) => {

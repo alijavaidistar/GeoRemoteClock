@@ -6,7 +6,7 @@ import { getBalances, listLeave } from '../../src/data/leave.js';
 import { clockIn, getOpenPunch } from '../../src/data/punches.js';
 import { loadProfile } from '../../src/data/session.js';
 import { addDays } from '../../src/lib/time.js';
-import { ADMIN, AMY, BOB, HOUR, ago, amy, as, boss, openShift, today, useRules } from './helpers.js';
+import { ADMIN, AMY, BOB, HOUR, MANAGER, ago, amy, as, boss, manager, openShift, today, useRules } from './helpers.js';
 
 useRules('admin');
 
@@ -112,14 +112,73 @@ describe('admin', () => {
 
   test('admins cannot remove their own access, and can register themselves as staff', async () => {
     const me = await person(ADMIN);
-    expect(me).toMatchObject({ registered: false, access: 'admin' });
+    expect(me).toMatchObject({ registered: false, access: 'super' });
     const balances = { ptoGranted: 1, ptoUsed: 0, sickGranted: 1, sickUsed: 0 };
     await addEmployee(boss(), ADMIN, { ...me, name: 'Boss', jobRole: 'Manager', balances }, me);
     const registered = await person(ADMIN);
-    expect(registered).toMatchObject({ registered: true, access: 'admin', jobRole: 'Manager' });
+    expect(registered).toMatchObject({ registered: true, access: 'super', jobRole: 'Manager' });
     await assertFails(updateEmployee(boss(), ADMIN, registered, { ...registered, access: 'employee' }));
     await assertFails(deleteDoc(doc(boss(), 'admins', ADMIN)));
     await assertSucceeds(seesEveryone(ADMIN));
+  });
+
+  test('a normal admin can do the daily work', async () => {
+    const balances = { ptoGranted: 1, ptoUsed: 0, sickGranted: 1, sickUsed: 0 };
+    const id = await addEmployee(manager(), MANAGER, { name: 'Cat', email: 'cat@geometris.com', jobRole: 'HR', access: 'employee', balances });
+    const cat = await person('cat@geometris.com');
+    await updateEmployee(manager(), MANAGER, cat, { ...cat, jobRole: 'Sales', active: false });
+    expect(await person('cat@geometris.com')).toMatchObject({ id, jobRole: 'Sales', active: false });
+    await openShift(AMY, 'p1', ago(5 * HOUR));
+    const before = { id: 'p1', inMs: Date.now() - 5 * HOUR, outMs: 0 };
+    await savePunch(manager(), MANAGER, { id: AMY, name: 'Amy' }, before, { ...before, outMs: before.inMs + HOUR, note: '' });
+    await addLeaveDay(manager(), MANAGER, { id: AMY, name: 'Amy' }, { date: today, type: 'PTO', days: 1 });
+  });
+
+  test('a normal admin cannot make, change or remove admins', async () => {
+    const amyNow = await person('amy@geometris.com');
+    await assertFails(updateEmployee(manager(), MANAGER, amyNow, { ...amyNow, access: 'admin' }));
+    await assertFails(updateEmployee(manager(), MANAGER, amyNow, { ...amyNow, access: 'super' }));
+    await assertFails(setDoc(doc(manager(), 'admins', 'amy@geometris.com'), { name: 'Amy', level: 'admin' }));
+    for (const email of [ADMIN, MANAGER]) {
+      await assertFails(deleteDoc(doc(manager(), 'admins', email)));
+      await assertFails(setDoc(doc(manager(), 'admins', email), { name: 'X', level: 'super' }));
+      await assertFails(updateDoc(doc(manager(), 'admins', email), { level: 'super' }));
+    }
+  });
+
+  test('a normal admin cannot switch off or take over an admin through their employee record', async () => {
+    const bobNow = await person('bob@geometris.com');
+    await updateEmployee(boss(), ADMIN, bobNow, { ...bobNow, access: 'admin' });
+    const admin = await person('bob@geometris.com');
+    await assertFails(updateEmployee(manager(), MANAGER, admin, { ...admin, name: 'Changed' }));
+    await assertFails(updateDoc(doc(manager(), 'employees', BOB), { active: false }));
+    await assertFails(updateDoc(doc(manager(), 'employees', BOB), { email: 'other@geometris.com' }));
+    await assertFails(updateDoc(doc(manager(), 'logins', 'bob@geometris.com'), { active: false }));
+    await assertFails(deleteDoc(doc(manager(), 'logins', 'bob@geometris.com')));
+    await assertFails(updateDoc(doc(manager(), 'employees', AMY), { email: 'Bob@Geometris.com' }));
+    await assertFails(setDoc(doc(manager(), 'logins', ADMIN), { employeeId: AMY, active: true }));
+  });
+
+  test('the super admin can switch an admin off and on, and pass the role on', async () => {
+    const bobNow = await person('bob@geometris.com');
+    await updateEmployee(boss(), ADMIN, bobNow, { ...bobNow, access: 'admin' });
+    await assertSucceeds(seesEveryone('bob@geometris.com'));
+    const on = await person('bob@geometris.com');
+    await updateEmployee(boss(), ADMIN, on, { ...on, active: false });
+    await assertFails(seesEveryone('bob@geometris.com'));
+    const off = await person('bob@geometris.com');
+    await updateEmployee(boss(), ADMIN, off, { ...off, active: true, access: 'super' });
+    expect(await loadProfile(as('bob@geometris.com'), 'bob@geometris.com')).toMatchObject({ isAdmin: true, isSuper: true });
+    const promoted = await person('bob@geometris.com');
+    await updateEmployee(boss(), ADMIN, promoted, { ...promoted, access: 'admin' });
+    expect(await loadProfile(as('bob@geometris.com'), 'bob@geometris.com')).toMatchObject({ isAdmin: true, isSuper: false });
+    await assertFails(updateDoc(doc(boss(), 'admins', ADMIN), { level: 'admin' }));
+    await assertFails(setDoc(doc(boss(), 'admins', 'amy@geometris.com'), { name: 'Amy', level: 'king' }));
+  });
+
+  test('an admin saved without a level is a normal admin', async () => {
+    expect(await loadProfile(manager(), MANAGER)).toMatchObject({ isAdmin: true, isSuper: false });
+    expect(await person(MANAGER)).toMatchObject({ access: 'admin', registered: false });
   });
 
   test('job role must be short text, and staff cannot change their own', async () => {

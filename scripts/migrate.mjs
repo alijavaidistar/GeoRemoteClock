@@ -17,7 +17,7 @@ export function documentsFor(sheet, now = new Date()) {
   sheet.employees.forEach((e) => {
     docs.push(['employees', e.id, { name: e.name, email: e.email, active: e.active, jobRole: e.jobRole, createdAt: now }]);
     docs.push(['logins', e.email, { employeeId: e.id, active: e.active }]);
-    if (e.access === 'admin') docs.push(['admins', e.email, { name: e.name, addedBy: SOURCE, addedAt: now }]);
+    if (e.access === 'admin') docs.push(['admins', e.email, { name: e.name, level: 'admin', addedBy: SOURCE, addedAt: now }]);
     docs.push(['balances', e.id, e.balances]);
     docs.push(['status', e.id, { openPunchId: sheet.openShifts.get(e.id) || null, updatedAt: now }]);
   });

@@ -36,7 +36,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
       ...extra
     });
 
-  await put('admins/boss@geometris.com', { name: 'Boss Demo' });
+  await put('admins/boss@geometris.com', { name: 'Boss Demo', level: 'super' });
+  await put('admins/manager@geometris.com', { name: 'Manager Demo', level: 'admin' });
   for (const p of people) {
     const email = `${p.name.split(' ')[0].toLowerCase()}@geometris.com`;
     await put(`employees/${p.id}`, { name: p.name, email, active: true, jobRole: p.jobRole, createdAt: Timestamp.now() });
@@ -60,4 +61,4 @@ await env.withSecurityRulesDisabled(async (ctx) => {
 });
 
 await env.cleanup();
-console.log('Demo data ready. Staff: amy, bob, cat. Admin: boss. Anyone else has no access yet.');
+console.log('Demo data ready. Staff: amy, bob, cat. Admin: manager. Super admin: boss. Anyone else has no access yet.');
