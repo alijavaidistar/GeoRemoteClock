@@ -1,3 +1,4 @@
+import { gapText, groupByDay } from '../lib/days.js';
 import { dayWord, LEAVE_TAG, usesBalance } from '../lib/leave.js';
 
 export function Total({ value, label, digits = 2 }) {
@@ -13,6 +14,59 @@ export function LeavePill({ type }) {
   return <span className={`tag ${type.toLowerCase()}`}>{LEAVE_TAG[type]}</span>;
 }
 
+function Gap({ gap }) {
+  if (gap.kind === 'none') return <span className="zero">-</span>;
+  if (gap.kind === 'off') return <span className="zero">off {gapText(gap.minutes)}</span>;
+  return gapText(gap.minutes);
+}
+
+function Out({ session }) {
+  return (
+    <>
+      {session.out || <span className="tag on">still in</span>}
+      {session.edited && <span className="tag warn">edited</span>}
+    </>
+  );
+}
+
+function hoursText(hours) {
+  return hours === null ? <span className="zero">-</span> : hours.toFixed(2);
+}
+
+function DayRows({ day, notes, action }) {
+  const several = day.sessions.length > 1;
+  return (
+    <tbody className={several ? 'day several' : 'day'}>
+      {several && (
+        <tr className="day-total">
+          <th scope="rowgroup">{day.date}</th>
+          <td>{day.in}</td>
+          <td>{day.out || <span className="tag on">still in</span>}</td>
+          <td>{day.breakMinutes ? gapText(day.breakMinutes) : <span className="zero">-</span>}</td>
+          <td>{day.hours.toFixed(2)}</td>
+          {notes && <td />}
+          {action && <td className="no-print" />}
+        </tr>
+      )}
+      {day.sessions.map((s, i) => (
+        <tr key={s.id} className={several ? 'punch-line' : ''}>
+          <td>{several ? `Punch ${i + 1}` : day.date}</td>
+          <td>{s.in}</td>
+          <td>
+            <Out session={s} />
+          </td>
+          <td>
+            <Gap gap={s.gap} />
+          </td>
+          <td>{hoursText(s.hours)}</td>
+          {notes && <td className="note-cell">{s.note}</td>}
+          {action && <td className="no-print">{action(s)}</td>}
+        </tr>
+      ))}
+    </tbody>
+  );
+}
+
 export function SessionTable({ sessions, showNotes, action }) {
   if (!sessions.length) return null;
   const notes = showNotes && sessions.some((s) => s.note);
@@ -20,32 +74,21 @@ export function SessionTable({ sessions, showNotes, action }) {
     <>
       <div className="table-title">Punch times</div>
       <div className="table-wrap">
-        <table className={notes ? 'has-note' : ''}>
+        <table className="punches">
           <thead>
             <tr>
               <th>Date</th>
               <th>Clock in</th>
               <th>Clock out</th>
+              <th>Break</th>
               <th>Hours</th>
               {notes && <th>Note</th>}
               {action && <th className="no-print" aria-label="Actions" />}
             </tr>
           </thead>
-          <tbody>
-            {sessions.map((s) => (
-              <tr key={s.id} className={s.edited ? 'edited' : ''}>
-                <td>{s.date}</td>
-                <td>{s.in}</td>
-                <td>
-                  {s.out || <span className="tag on">still in</span>}
-                  {s.edited && <span className="tag warn">edited</span>}
-                </td>
-                <td>{s.hours === null ? <span className="zero">-</span> : s.hours.toFixed(2)}</td>
-                {notes && <td className="note-cell">{s.note}</td>}
-                {action && <td className="no-print">{action(s)}</td>}
-              </tr>
-            ))}
-          </tbody>
+          {groupByDay(sessions).map((day) => (
+            <DayRows key={day.date} day={day} notes={notes} action={action} />
+          ))}
         </table>
       </div>
     </>

@@ -11,6 +11,7 @@ export const LEAVE_BATCH_DAYS = 5;
 
 export const MAX_NORMAL_SHIFT_HOURS = 16;
 export const MAX_FORGOT_SHIFT_HOURS = 24;
+export const MAX_BREAK_HOURS = 4;
 
 export const ACCESS_LEVELS = [
   ['employee', 'Employee'],

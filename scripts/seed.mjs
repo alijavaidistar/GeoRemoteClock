@@ -48,7 +48,9 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   const start = rangeFor(today, 'period', -1).start;
   for (let d = start, n = 0; d < today; d = addDays(d, 1), n++) {
     if (isWeekend(d)) continue;
-    await punch(`amy${n}`, 'demoAmy', at(d, 9, n), at(d, 17, 30));
+    await punch(`amy${n}a`, 'demoAmy', at(d, 9, n), at(d, 12, 25));
+    await punch(`amy${n}b`, 'demoAmy', at(d, 13), at(d, 17, 30));
+    if (n % 3 === 0) await punch(`amy${n}c`, 'demoAmy', at(d, 22), at(d, 23, 15));
     await punch(`bob${n}`, 'demoBob', at(d, 8), at(d, 16, n), n === 2
       ? { edited: true, note: 'Edited - forgot clock out (entered by employee, demo)' }
       : {});
