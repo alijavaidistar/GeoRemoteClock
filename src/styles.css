@@ -98,7 +98,7 @@ small { font-size: inherit; }
 .punch.on { background: var(--green); }
 .punch.forgot { background: var(--amber); }
 .punch > .swoosh { width: 74%; right: -14%; top: -34%; }
-.punch-now, .punch-btn, .punch-totals { position: relative; }
+.punch-now, .punch-btn, .punch-clocks, .punch-totals { position: relative; }
 .punch-name { font-size: 1.5rem; }
 .punch-name small { font-size: 0.95rem; font-weight: 500; letter-spacing: 0; opacity: 0.85; margin-left: 6px; }
 .punch-state { font-size: 1.05rem; font-weight: 560; margin-bottom: 14px; opacity: 0.9; }
@@ -114,6 +114,11 @@ small { font-size: inherit; }
 .punch-btn:active:enabled { transform: scale(0.98); }
 .punch-btn:focus-visible { outline-color: var(--white); }
 .punch-btn:disabled { opacity: 0.75; }
+.punch-clocks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.punch-clocks div { padding: 12px 16px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); }
+.punch-clocks dt { font-size: 0.88rem; opacity: 0.9; }
+.punch-clocks dd { font-size: 1.45rem; font-weight: 660; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.punch-clocks small { font-size: 0.9rem; font-weight: 500; opacity: 0.9; white-space: nowrap; }
 .punch-totals { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 40px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.24); }
 .punch-totals dt { font-size: 0.88rem; opacity: 0.85; }
 .punch-totals dd { font-size: 1.15rem; font-weight: 640; font-variant-numeric: tabular-nums; }

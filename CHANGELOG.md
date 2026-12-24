@@ -2,6 +2,11 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.5 - 2026-12-24
+
+### Added
+- The punch page shows two live clocks: the person's own time from their browser, and company time in Houston
+
 ## 0.8.4 - 2026-12-24
 
 Compared with the old Google Script on the real data and thousands of made-up cases.

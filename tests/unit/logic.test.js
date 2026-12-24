@@ -4,7 +4,7 @@ import { checkForgotOut, forgotNote, nextPunch, pickedOutMs, shiftHours } from '
 import { buildReport, workedOnDate } from '../../src/lib/report.js';
 import {
   addDays, clockText, countWeekendDays, isYmd, msToOfficeInput, officeDate, officeDayStart, officeInputToMs,
-  officeTime, rangeFor, wallToMs, weekdaysBetween, zoneOptions
+  officeTime, rangeFor, wallToMs, weekdaysBetween, zoneCity, zoneOptions
 } from '../../src/lib/time.js';
 
 const central = (y, m, d, h, mi = 0) => wallToMs(y, m - 1, d, h, mi, 'America/Chicago');
@@ -61,6 +61,10 @@ describe('dates and pay periods', () => {
     expect(clockText(ms, 'Asia/Karachi')).toBe('9:00 AM your time (10:00 PM Houston time)');
     expect(clockText(ms, 'America/Chicago')).toBe('10:00 PM');
     expect(clockText(ms, 'America/Mexico_City')).toBe('10:00 PM');
+  });
+
+  test('city names come from the time zone', () => {
+    expect(['Asia/Karachi', 'America/Mexico_City', 'Asia/Calcutta', 'UTC'].map(zoneCity)).toEqual(['Karachi', 'Mexico City', 'Kolkata', 'UTC']);
   });
 
   test('admin date inputs survive a round trip', () => {

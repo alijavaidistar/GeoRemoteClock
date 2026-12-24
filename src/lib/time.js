@@ -186,9 +186,13 @@ export function offsetText(min) {
   return `UTC${min < 0 ? '-' : '+'}${hh}:${mm}`;
 }
 
-export function zoneLabel(tz, ms) {
+export function zoneCity(tz) {
   const raw = tz.split('/').pop().replace(/_/g, ' ');
-  const city = tz === OFFICE_TZ ? 'Houston, Texas' : CITY_RENAMES[raw] || raw;
+  return CITY_RENAMES[raw] || raw;
+}
+
+export function zoneLabel(tz, ms) {
+  const city = tz === OFFICE_TZ ? 'Houston, Texas' : zoneCity(tz);
   return `${city} \u2014 ${offsetText(offsetMin(ms, tz))} (${zoneName(ms, tz)})`;
 }
 

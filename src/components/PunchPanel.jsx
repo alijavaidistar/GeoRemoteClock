@@ -5,7 +5,7 @@ import { db } from '../firebase.js';
 import { nextPunch, shiftHours } from '../lib/punch.js';
 import { buildReport, workedOnDate } from '../lib/report.js';
 import {
-  clockText, DAY, deviceZone, formatIn, officeDate, round2, SHORT_DAY, zoneName, zoneWorks
+  clockText, DAY, deviceZone, formatIn, officeDate, round2, SHORT_DAY, zoneCity, zoneName, zoneWorks
 } from '../lib/time.js';
 import { useNow } from '../useNow.js';
 import { Swoosh } from './Brand.jsx';
@@ -18,6 +18,17 @@ function elapsed(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
   const pad = (n) => String(n).padStart(2, '0');
   return [`${Math.floor(total / 3600)}:${pad(Math.floor(total / 60) % 60)}`, pad(total % 60)];
+}
+
+function LiveClock({ label, now, tz }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {formatIn(now, tz, CLOCK)} <small>{formatIn(now, tz, SHORT_DAY)}</small>
+      </dd>
+    </div>
+  );
 }
 
 export default function PunchPanel({ employee, open, period, onChanged }) {
@@ -128,6 +139,11 @@ export default function PunchPanel({ employee, open, period, onChanged }) {
       <button className="punch-btn" type="button" disabled={busy} onClick={punch}>
         {busy ? 'Saving…' : label}
       </button>
+
+      <dl className="punch-clocks">
+        <LiveClock label={zone === OFFICE_TZ ? 'Your time' : `Your time (${zoneCity(zone)})`} now={now} tz={zone} />
+        <LiveClock label="Company time (Houston)" now={now} tz={OFFICE_TZ} />
+      </dl>
 
       <dl className="punch-totals">
         <div>
