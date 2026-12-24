@@ -6,7 +6,7 @@ import { LEAVE_LABEL, LEAVE_TYPES } from '../../lib/leave.js';
 import { isYmd, officeDate, shortDate } from '../../lib/time.js';
 import { LeavePill } from '../Tables.jsx';
 
-export default function TimeOffTab({ admin, employees, refresh }) {
+export default function TimeOffTab({ admin, employees, refresh, memory }) {
   const today = officeDate(Date.now());
   const [leave, setLeave] = useState(null);
   const [error, setError] = useState('');
@@ -26,7 +26,7 @@ export default function TimeOffTab({ admin, employees, refresh }) {
     load();
   }, [load]);
 
-  async function run(work) {
+  async function run(employeeId, work) {
     setBusy(true);
     setError('');
     try {
@@ -35,8 +35,9 @@ export default function TimeOffTab({ admin, employees, refresh }) {
       setError(err.code ? 'Could not save that. Please try again.' : err.message);
     }
     setBusy(false);
+    memory.clear();
     load();
-    refresh();
+    refresh(employeeId);
   }
 
   function add(e) {
@@ -44,13 +45,13 @@ export default function TimeOffTab({ admin, employees, refresh }) {
     const person = employees.find((x) => x.id === form.who);
     if (!person) return setError('Choose an employee.');
     if (!isYmd(form.date)) return setError('Pick a valid date.');
-    return run(() => addLeaveDay(db, admin, person, { date: form.date, type: form.type, days: Number(form.days) }));
+    return run(person.id, () => addLeaveDay(db, admin, person, { date: form.date, type: form.type, days: Number(form.days) }));
   }
 
   function remove(day) {
     const person = employees.find((x) => x.id === day.employeeId) || { id: day.employeeId, name: '' };
     if (!window.confirm(`Remove ${LEAVE_LABEL[day.type]} on ${shortDate(day.date)} for ${person.name}?`)) return;
-    run(() => deleteLeaveDay(db, admin, person, day));
+    run(person.id, () => deleteLeaveDay(db, admin, person, day));
   }
 
   const nameOf = (id) => employees.find((e) => e.id === id)?.name || 'Unknown';

@@ -83,6 +83,16 @@ export async function listPeople(db) {
   return people.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+export async function getStanding(db, employeeId) {
+  const [balance, status] = await Promise.all(
+    ['balances', 'status'].map((name) => getDoc(doc(db, name, employeeId)))
+  );
+  return {
+    openPunchId: status.data()?.openPunchId || null,
+    balances: Object.fromEntries(BALANCE_FIELDS.map((f) => [f, balance.data()?.[f] || 0]))
+  };
+}
+
 async function assertEmailFree(db, email, employeeId) {
   const login = await getDoc(doc(db, 'logins', email));
   if (login.exists() && login.data().employeeId !== employeeId) {

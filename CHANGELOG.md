@@ -2,6 +2,13 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.6 - 2026-12-24
+
+### Changed
+- Only the pay period on screen is loaded. An earlier one loads when it is opened
+- A period that was just loaded is reused when going back to it or switching tabs, for 1 minute (this period) or 5 minutes (finished periods)
+- After an admin edits a punch or time off, only that person is loaded again, not the whole team
+
 ## 0.8.5 - 2026-12-24
 
 ### Added

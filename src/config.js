@@ -15,6 +15,9 @@ export const MAX_NORMAL_SHIFT_HOURS = 16;
 export const MAX_FORGOT_SHIFT_HOURS = 24;
 export const MAX_BREAK_HOURS = 4;
 
+export const KEEP_CURRENT_MS = 60000;
+export const KEEP_PAST_MS = 300000;
+
 export const ACCESS_LEVELS = [
   ['employee', 'Employee'],
   ['admin', 'Admin'],

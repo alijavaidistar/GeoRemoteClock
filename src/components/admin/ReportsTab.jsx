@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteLeaveDay } from '../../data/admin.js';
-import { listLeave } from '../../data/leave.js';
-import { listPunches } from '../../data/punches.js';
+import { readRange } from '../../data/range.js';
 import { db } from '../../firebase.js';
 import { reportRows, saveFile, toCsv } from '../../lib/download.js';
 import { balanceOf, dayWord, LEAVE_LABEL, usesBalance } from '../../lib/leave.js';
+import { keepFor, rangeKey, withPerson } from '../../lib/range.js';
 import { buildReport } from '../../lib/report.js';
 import { officeDate, rangeFor, round2 } from '../../lib/time.js';
 import PeriodNav from '../PeriodNav.jsx';
@@ -26,7 +26,7 @@ function groupById(items) {
   return out;
 }
 
-export default function ReportsTab({ admin, employees, refresh }) {
+export default function ReportsTab({ admin, employees, refresh, memory }) {
   const today = officeDate(Date.now());
   const [view, setView] = useState({ mode: 'period', offset: 0 });
   const [data, setData] = useState(null);
@@ -39,23 +39,26 @@ export default function ReportsTab({ admin, employees, refresh }) {
     const turn = ++latest.current;
     try {
       const span = { start: range.start, end: range.end };
-      const [punches, leave] = await Promise.all([listPunches(db, span), listLeave(db, span)]);
+      const { punches, leave } = await memory.load(rangeKey(span), keepFor(span, today), () => readRange(db, span));
       if (turn !== latest.current) return;
       setData({ ...span, punches: groupById(punches), leave: groupById(leave) });
       setError('');
     } catch {
       if (turn === latest.current) setError('Could not load the report. Check your internet and try again.');
     }
-  }, [range.start, range.end]);
+  }, [memory, today, range.start, range.end]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const changed = useCallback(() => {
+  function changed(employeeId) {
+    memory.change(rangeKey(range), async (all) =>
+      withPerson(all, employeeId, await readRange(db, { ...range, employeeId }))
+    );
     load();
-    refresh();
-  }, [load, refresh]);
+    refresh(employeeId);
+  }
 
   async function removeLeave(employee, day) {
     if (!window.confirm(`Remove ${LEAVE_LABEL[day.type]} on ${day.date} for ${employee.name}?${usesBalance(day.type) ? ' The day goes back to their balance.' : ''}`)) return;
@@ -64,7 +67,7 @@ export default function ReportsTab({ admin, employees, refresh }) {
     } catch {
       window.alert('Could not remove that day. Please try again.');
     }
-    changed();
+    changed(employee.id);
   }
 
   const ready = data && data.start === range.start && data.end === range.end;
@@ -172,7 +175,7 @@ export default function ReportsTab({ admin, employees, refresh }) {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            changed();
+            changed(editing.employee.id);
           }}
         />
       )}

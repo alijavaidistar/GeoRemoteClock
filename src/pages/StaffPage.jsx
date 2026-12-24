@@ -4,10 +4,14 @@ import PeriodNav from '../components/PeriodNav.jsx';
 import PunchPanel from '../components/PunchPanel.jsx';
 import Shell from '../components/Shell.jsx';
 import { LeaveTable, SessionTable, Total } from '../components/Tables.jsx';
+import { KEEP_CURRENT_MS } from '../config.js';
 import { cancelLeave, getBalances, listLeave } from '../data/leave.js';
 import { getOpenPunch, listPunches } from '../data/punches.js';
+import { readRange } from '../data/range.js';
 import { db } from '../firebase.js';
 import { balanceOf, leaveHours } from '../lib/leave.js';
+import { createMemory } from '../lib/memory.js';
+import { cutTo, isInside, keepFor, rangeKey } from '../lib/range.js';
 import { buildReport } from '../lib/report.js';
 import { officeDate, rangeFor, shortDate } from '../lib/time.js';
 
@@ -29,6 +33,16 @@ function Balance({ label, balance }) {
   );
 }
 
+async function readNow(employeeId, period) {
+  const [open, balances, leave, punches] = await Promise.all([
+    getOpenPunch(db, employeeId),
+    getBalances(db, employeeId),
+    listLeave(db, { employeeId, start: period.start }),
+    listPunches(db, { employeeId, ...period })
+  ]);
+  return { open, balances, leave, punches };
+}
+
 function StaffClock({ session }) {
   const { employee, email } = session.profile;
   const today = officeDate(Date.now());
@@ -37,6 +51,7 @@ function StaffClock({ session }) {
   const [error, setError] = useState('');
   const [requesting, setRequesting] = useState(false);
   const [cancelling, setCancelling] = useState('');
+  const [memory] = useState(() => createMemory());
   const latest = useRef(0);
 
   const range = rangeFor(today, view.mode, view.offset);
@@ -45,24 +60,24 @@ function StaffClock({ session }) {
   const load = useCallback(async () => {
     const turn = ++latest.current;
     try {
-      const own = { employeeId: employee.id };
-      const [open, balances, punches, leave, booked, periodPunches] = await Promise.all([
-        getOpenPunch(db, employee.id),
-        getBalances(db, employee.id),
-        listPunches(db, { ...own, start: range.start, end: range.end }),
-        listLeave(db, { ...own, start: range.start, end: range.end }),
-        listLeave(db, { ...own, start: periodStart }),
-        listPunches(db, { ...own, start: periodStart, end: periodEnd })
+      const period = { start: periodStart, end: periodEnd };
+      const shown = { start: range.start, end: range.end };
+      const inside = isInside(shown, period);
+      const [now, past] = await Promise.all([
+        memory.load(`now_${rangeKey(period)}`, KEEP_CURRENT_MS, () => readNow(employee.id, period)),
+        inside
+          ? null
+          : memory.load(rangeKey(shown), keepFor(shown, today), () => readRange(db, { ...shown, employeeId: employee.id }))
       ]);
       if (turn !== latest.current) return;
+      const { punches, leave } = past || cutTo(shown, now);
       setData({
-        open,
-        balances,
-        booked,
-        period: buildReport(periodPunches, []),
+        open: now.open,
+        balances: now.balances,
+        booked: now.leave,
+        period: buildReport(now.punches, []),
         report: buildReport(punches, leave),
-        start: range.start,
-        end: range.end
+        ...shown
       });
       setError('');
     } catch (err) {
@@ -73,7 +88,12 @@ function StaffClock({ session }) {
           : 'Could not load your hours. Check your internet and try again.'
       );
     }
-  }, [employee.id, range.start, range.end, periodStart, periodEnd]);
+  }, [memory, employee.id, today, range.start, range.end, periodStart, periodEnd]);
+
+  const reload = useCallback(() => {
+    memory.clear();
+    return load();
+  }, [memory, load]);
 
   useEffect(() => {
     load();
@@ -88,7 +108,7 @@ function StaffClock({ session }) {
       window.alert('Could not cancel that day. If it has already passed, ask an admin to change it.');
     }
     setCancelling('');
-    load();
+    reload();
   }
 
   if (!data) return <p className="empty">{error || 'Loading…'}</p>;
@@ -107,7 +127,7 @@ function StaffClock({ session }) {
 
   return (
     <>
-      <PunchPanel employee={employee} open={data.open} period={data.period} onChanged={load} />
+      <PunchPanel employee={employee} open={data.open} period={data.period} onChanged={reload} />
 
       <section className="block">
         <div className="block-head">
@@ -172,7 +192,7 @@ function StaffClock({ session }) {
           balances={data.balances}
           booked={data.booked}
           onClose={() => setRequesting(false)}
-          onChanged={load}
+          onChanged={reload}
         />
       )}
     </>
