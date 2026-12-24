@@ -60,14 +60,25 @@ service cloud.firestore {
     }
 
     match /admins/{email} {
+      function validAdmin() {
+        let d = request.resource.data;
+        return email != myEmail()
+          && email.matches('^[a-z0-9._%+-]+@geometris[.]com$')
+          && d.keys().hasOnly(['name', 'level', 'addedBy', 'addedAt'])
+          && d.name is string
+          && d.level in ['admin', 'super'];
+      }
+
+      function givesAdmin() {
+        return isAdmin()
+          && request.resource.data.level == 'admin'
+          && request.resource.data.addedBy == myEmail();
+      }
+
       allow get: if isAdmin() || (signedIn() && email == myEmail());
       allow list: if isAdmin();
-      allow create, update: if isSuper()
-        && email != myEmail()
-        && email.matches('^[a-z0-9._%+-]+@geometris[.]com$')
-        && request.resource.data.keys().hasOnly(['name', 'level', 'addedBy', 'addedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.level in ['admin', 'super'];
+      allow create: if validAdmin() && (isSuper() || givesAdmin());
+      allow update: if validAdmin() && isSuper();
       allow delete: if isSuper() && email != myEmail();
     }
 

@@ -134,16 +134,48 @@ describe('admin', () => {
     await addLeaveDay(manager(), MANAGER, { id: AMY, name: 'Amy' }, { date: today, type: 'PTO', days: 1 });
   });
 
-  test('a normal admin cannot make, change or remove admins', async () => {
-    const amyNow = await person('amy@geometris.com');
-    await assertFails(updateEmployee(manager(), MANAGER, amyNow, { ...amyNow, access: 'admin' }));
-    await assertFails(updateEmployee(manager(), MANAGER, amyNow, { ...amyNow, access: 'super' }));
-    await assertFails(setDoc(doc(manager(), 'admins', 'amy@geometris.com'), { name: 'Amy', level: 'admin' }));
+  test('a normal admin can make someone an admin but cannot take it back', async () => {
+    const before = await person('amy@geometris.com');
+    await updateEmployee(manager(), MANAGER, before, { ...before, access: 'admin' });
+    await assertSucceeds(seesEveryone('amy@geometris.com'));
+    const raised = await person('amy@geometris.com');
+    expect(raised.access).toBe('admin');
+    await assertFails(updateEmployee(manager(), MANAGER, raised, { ...raised, access: 'employee' }));
+    await assertFails(updateEmployee(manager(), MANAGER, raised, { ...raised, active: false }));
+    await assertFails(updateEmployee(manager(), MANAGER, raised, { ...raised, email: 'gone@geometris.com' }));
+    await assertFails(deleteDoc(doc(manager(), 'admins', 'amy@geometris.com')));
+    await assertSucceeds(seesEveryone('amy@geometris.com'));
+    await updateEmployee(boss(), ADMIN, raised, { ...raised, access: 'employee' });
+    await assertFails(seesEveryone('amy@geometris.com'));
+  });
+
+  test('a normal admin can add a new person as an admin', async () => {
+    const balances = { ptoGranted: 1, ptoUsed: 0, sickGranted: 1, sickUsed: 0 };
+    await addEmployee(manager(), MANAGER, { name: 'Dee', email: 'dee@geometris.com', jobRole: 'HR', access: 'admin', balances });
+    expect(await person('dee@geometris.com')).toMatchObject({ registered: true, access: 'admin' });
+    expect((await listChanges(boss()))[0]).toMatchObject({ by: MANAGER, details: expect.stringContaining('access: admin') });
+  });
+
+  test('a normal admin can never create or become a super admin', async () => {
+    const before = await person('amy@geometris.com');
+    await assertFails(updateEmployee(manager(), MANAGER, before, { ...before, access: 'super' }));
+    const entry = { name: 'Amy', level: 'admin', addedBy: MANAGER, addedAt: serverTimestamp() };
+    await assertFails(setDoc(doc(manager(), 'admins', 'amy@geometris.com'), { ...entry, level: 'super' }));
+    await assertFails(setDoc(doc(manager(), 'admins', 'amy@geometris.com'), { ...entry, addedBy: ADMIN }));
+    await assertFails(setDoc(doc(manager(), 'admins', 'amy@gmail.com'), entry));
     for (const email of [ADMIN, MANAGER]) {
       await assertFails(deleteDoc(doc(manager(), 'admins', email)));
-      await assertFails(setDoc(doc(manager(), 'admins', email), { name: 'X', level: 'super' }));
+      await assertFails(setDoc(doc(manager(), 'admins', email), entry));
+      await assertFails(setDoc(doc(manager(), 'admins', email), { ...entry, level: 'super' }));
       await assertFails(updateDoc(doc(manager(), 'admins', email), { level: 'super' }));
     }
+  });
+
+  test('staff cannot give admin access to anyone', async () => {
+    const entry = { name: 'X', level: 'admin', addedBy: 'amy@geometris.com', addedAt: serverTimestamp() };
+    await assertFails(setDoc(doc(amy(), 'admins', 'amy@geometris.com'), entry));
+    await assertFails(setDoc(doc(amy(), 'admins', 'bob@geometris.com'), entry));
+    await assertFails(setDoc(doc(as('stranger@geometris.com'), 'admins', 'other@geometris.com'), { ...entry, addedBy: 'stranger@geometris.com' }));
   });
 
   test('a normal admin cannot switch off or take over an admin through their employee record', async () => {

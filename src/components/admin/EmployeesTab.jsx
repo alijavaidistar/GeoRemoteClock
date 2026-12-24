@@ -36,7 +36,8 @@ function EmployeeEditor({ admin, isSuper, person, onClose, onSaved }) {
 
   const accessHint = self
     ? 'You cannot change your own access.'
-    : `${ACCESS_HINTS[access]}${isSuper ? '' : ' Only the super admin can make someone an admin.'}`;
+    : `${ACCESS_HINTS[access]}${!isSuper && access === 'admin' ? ' Only the super admin can take this away again.' : ''}`;
+  const levels = ACCESS_LEVELS.filter(([key]) => isSuper || key !== 'super');
   const roles = jobRole && !JOB_ROLES.includes(jobRole) ? [jobRole, ...JOB_ROLES] : JOB_ROLES;
 
   async function save(e) {
@@ -48,6 +49,9 @@ function EmployeeEditor({ admin, isSuper, person, onClose, onSaved }) {
     if (!jobRole) return setError('Choose a job role.');
     if (Object.values(numbers).some((n) => !Number.isFinite(n) || n < 0 || n > 366)) {
       return setError('Days have to be numbers from 0 to 366.');
+    }
+    if (!isSuper && access === 'admin' && !window.confirm(`Make ${name.trim()} an admin? Only the super admin can take this away again.`)) {
+      return undefined;
     }
     setBusy(true);
     setError('');
@@ -91,8 +95,8 @@ function EmployeeEditor({ admin, isSuper, person, onClose, onSaved }) {
           </label>
           <label className="field">
             <span className="field-label">Access</span>
-            <select value={access} disabled={self || !active || !isSuper} onChange={(e) => setAccess(e.target.value)}>
-              {ACCESS_LEVELS.map(([key, label]) => (
+            <select value={access} disabled={self || !active} onChange={(e) => setAccess(e.target.value)}>
+              {levels.map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
@@ -244,7 +248,7 @@ export default function EmployeesTab({ admin, isSuper, people, employees, refres
         </table>
       </div>
 
-      {!isSuper && <p className="muted">Only the super admin can change people who are admins.</p>}
+      {!isSuper && <p className="muted">Only the super admin can change or switch off people who are admins.</p>}
 
       {editing && (
         <EmployeeEditor
