@@ -4,6 +4,8 @@ Every change to the app is listed here under its version, newest first.
 
 ## 0.8.0 - 2026-12-24
 
+Published to https://geo-remote-clock.web.app.
+
 ### Changed
 - Normal admins can now make someone an admin. The site asks them to confirm first
 - Only a super admin can take admin access away, switch an admin off, edit an admin, or make another super admin
