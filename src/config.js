@@ -1,4 +1,6 @@
 export const COMPANY_DOMAIN = 'geometris.com';
+export const SITE_HOST = 'remote.geometris.com';
+export const BACKUP_SIGN_IN_HOST = 'geo-remote-clock.firebaseapp.com';
 export const OFFICE_TZ = 'America/Chicago';
 
 export const PERIOD_ANCHOR = '2026-08-19';

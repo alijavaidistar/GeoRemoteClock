@@ -1,12 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { signInHost } from './lib/signIn.js';
 
 export const usingEmulators = import.meta.env.VITE_USE_EMULATORS === 'true';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBaW1aV4BAwwRKlYkctgd-gky3A26xFqLI',
-  authDomain: 'geo-remote-clock.firebaseapp.com',
+  authDomain: signInHost(window.location.hostname),
   projectId: 'geo-remote-clock',
   storageBucket: 'geo-remote-clock.firebasestorage.app',
   messagingSenderId: '690059490605',

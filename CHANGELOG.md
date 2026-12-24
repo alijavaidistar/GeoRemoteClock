@@ -2,6 +2,14 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.8.2 - 2026-12-24
+
+### Added
+- The clock now has its own address: https://remote.geometris.com
+
+### Fixed
+- Google sign-in on remote.geometris.com runs through that same address, which prevents the "missing initial state" error in some browsers. The backup address geo-remote-clock.web.app signs in the way it did before
+
 ## 0.8.1 - 2026-12-24
 
 Tools for switch day. Nothing changes on the site.
