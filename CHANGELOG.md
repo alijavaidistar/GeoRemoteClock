@@ -2,6 +2,12 @@
 
 Every change to the app is listed here under its version, newest first.
 
+## 0.5.2 - 2026-12-24
+
+### Added
+- The sheet import reads a people list with email, job role, access, and who to leave out
+- Anyone without an email gets a placeholder that starts with `todo.`. They cannot sign in until an admin sets the real one
+
 ## 0.5.1 - 2026-12-24
 
 Getting ready to move the Google Sheet data. Nothing is imported to Firebase yet.

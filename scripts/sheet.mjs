@@ -1,6 +1,6 @@
 import { shiftHours } from '../src/lib/punch.js';
 import { isYmd, officeDate, officeTime, wallToMs } from '../src/lib/time.js';
-import { OFFICE_TZ } from '../src/config.js';
+import { COMPANY_DOMAIN, OFFICE_TZ } from '../src/config.js';
 
 const HOUR_MS = 3600000;
 const MINUTE_MS = 60000;
@@ -35,6 +35,14 @@ export function parseCsv(text) {
     rows.push(row);
   }
   return rows;
+}
+
+export function decode(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
 }
 
 function records(text, columns) {
@@ -187,4 +195,59 @@ export function convertSheet(employeesCsv, punchesCsv) {
     });
 
   return { employees, punches, leave, openShifts, blankLines, problems };
+}
+
+export const PLACEHOLDER = 'todo.';
+
+export function placeholderEmail(name) {
+  return `${PLACEHOLDER}${slug(name)}@${COMPANY_DOMAIN}`;
+}
+
+export function applyPeople(sheet, peopleCsv) {
+  const problems = sheet.problems.slice();
+  const report = (line, text) => problems.push({ line, text: `people.csv: ${text}` });
+  const rows = records(peopleCsv, ['Name', 'Email', 'Job role', 'Access (Employee or Admin)', 'Import (yes or no)']).filter((r) => r.Name);
+  const byId = new Map(rows.map((r) => [slug(r.Name), r]));
+  const emails = new Set();
+  const left = new Set();
+
+  rows.filter((r) => !sheet.employees.some((e) => e.id === slug(r.Name))).forEach((r) => report(r.line, 'Name is not in the sheet'));
+
+  const employees = sheet.employees.flatMap((e) => {
+    const row = byId.get(e.id);
+    if (!row) {
+      report(0, `${e.name} is missing`);
+      return [];
+    }
+    const wanted = row['Import (yes or no)'].toLowerCase();
+    if (wanted !== 'yes' && wanted !== 'no') report(row.line, 'Import has to be yes or no');
+    if (wanted === 'no') {
+      left.add(e.id);
+      return [];
+    }
+    const access = row['Access (Employee or Admin)'].toLowerCase() || 'employee';
+    const email = row.Email.toLowerCase() || placeholderEmail(e.name);
+    if (access !== 'employee' && access !== 'admin') report(row.line, 'Access has to be Employee or Admin');
+    if (!new RegExp(`^[a-z0-9._%+-]+@${COMPANY_DOMAIN.replace('.', '[.]')}$`).test(email)) report(row.line, 'Email is not a company email');
+    if (emails.has(email)) report(row.line, 'Email is used twice');
+    emails.add(email);
+    return [{ ...e, email, access, jobRole: row['Job role'] }];
+  });
+
+  const kept = (item) => !left.has(item.employeeId);
+  const lineOwner = new Map([...sheet.punches, ...sheet.leave].map((p) => [p.line, p.employeeId]));
+  return {
+    ...sheet,
+    employees,
+    punches: sheet.punches.filter(kept),
+    leave: sheet.leave.filter(kept),
+    openShifts: new Map([...sheet.openShifts].filter(([id]) => !left.has(id))),
+    problems: problems.filter((p) => !left.has(lineOwner.get(p.line)) || p.text.startsWith('people.csv')),
+    leftOut: {
+      people: left.size,
+      punches: sheet.punches.length - sheet.punches.filter(kept).length,
+      leave: sheet.leave.length - sheet.leave.filter(kept).length
+    },
+    placeholders: employees.filter((e) => e.email.startsWith(PLACEHOLDER)).length
+  };
 }

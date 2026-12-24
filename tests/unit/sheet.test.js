@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { convertSheet, findClockOut, parseCsv, slug } from '../../scripts/sheet.mjs';
+import { applyPeople, convertSheet, decode, findClockOut, parseCsv, slug } from '../../scripts/sheet.mjs';
 import { shiftHours } from '../../src/lib/punch.js';
 import { officeTime, wallToMs } from '../../src/lib/time.js';
 
@@ -83,6 +83,43 @@ describe('converting the sheet', () => {
     ));
     expect(punches).toHaveLength(1);
     expect(problems.map((p) => p.line)).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+
+  const list = (...rows) =>
+    ['Name,Email,Job role,Access (Employee or Admin),Import (yes or no)', ...rows].join('\r\n');
+  const both = convertSheet(people, punchSheet(
+    `2026-11-05,1111,Ana,09:00 AM,05:00 PM,8.00,${inMs},,`,
+    `2026-11-05,2222,Ben,09:00 AM,,,${inMs},,`,
+    `2026-11-06,2222,Ben,09:00 AM,,,${inMs + 86400000},,`
+  ));
+
+  test('the people list adds emails and leaves out whoever is marked no', () => {
+    expect(both.problems).toHaveLength(1);
+    const result = applyPeople(both, list('Ana Peña,,,Employee,yes', 'Ben Test,,,,no'));
+    expect(result.problems).toEqual([]);
+    expect(result.employees).toHaveLength(1);
+    expect(result.employees[0]).toMatchObject({ email: 'todo.ana-pena@geometris.com', access: 'employee', jobRole: '' });
+    expect(result.leftOut).toEqual({ people: 1, punches: 2, leave: 0 });
+    expect(result.openShifts.size).toBe(0);
+    expect(result.placeholders).toBe(1);
+    const filled = applyPeople(both, list('Ana Peña,Ana@Geometris.com,Sales,Admin,yes', 'Ben Test,,,,no'));
+    expect(filled.employees[0]).toMatchObject({ email: 'ana@geometris.com', access: 'admin', jobRole: 'Sales' });
+    expect(filled.placeholders).toBe(0);
+  });
+
+  test('mistakes in the people list are reported', () => {
+    const texts = (...rows) => applyPeople(both, list(...rows)).problems.map((p) => p.text).join(' | ');
+    expect(texts('Ana Peña,ana@gmail.com,,Employee,yes', 'Ben Test,,,,no')).toMatch(/not a company email/);
+    expect(texts('Ana Peña,,,Boss,yes', 'Ben Test,,,,no')).toMatch(/Employee or Admin/);
+    expect(texts('Ana Peña,,,,maybe', 'Ben Test,,,,no')).toMatch(/yes or no/);
+    expect(texts('Ben Test,,,,no')).toMatch(/Ana Peña is missing/);
+    expect(texts('Ana Peña,,,,yes', 'Ben Test,,,,no', 'Zed,,,,yes')).toMatch(/not in the sheet/);
+    expect(texts('Ana Peña,a@geometris.com,,,yes', 'Ben Test,a@geometris.com,,,yes')).toMatch(/used twice/);
+  });
+
+  test('a list saved by Excel in the old Windows format still reads', () => {
+    expect(decode(new Uint8Array([80, 101, 0xf1, 97]))).toBe('Peña');
+    expect(decode(new TextEncoder().encode('Peña'))).toBe('Peña');
   });
 
   test('a missing column stops the import', () => {

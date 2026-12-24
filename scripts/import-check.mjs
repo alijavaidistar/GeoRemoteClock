@@ -7,13 +7,13 @@ import { getOpenPunch, listPunches } from '../src/data/punches.js';
 import { listPeople } from '../src/data/admin.js';
 import { buildReport } from '../src/lib/report.js';
 import { rangeFor, round2 } from '../src/lib/time.js';
-import { convertSheet } from './sheet.mjs';
+import { applyPeople, convertSheet, decode } from './sheet.mjs';
 
 setLogLevel('silent');
 const ADMIN = 'import-check@geometris.com';
 const folder = process.env.IMPORT_DIR || 'import-data';
-const read = (name) => readFileSync(join(folder, name), 'utf8');
-const sheet = convertSheet(read('employees.csv'), read('punches.csv'));
+const read = (name) => decode(readFileSync(join(folder, name)));
+const sheet = applyPeople(convertSheet(read('employees.csv'), read('punches.csv')), read('people.csv'));
 
 const env = await initializeTestEnvironment({
   projectId: 'demo-geo-import',
@@ -37,9 +37,17 @@ const db = env
 const stamp = (ms) => (ms ? Timestamp.fromMillis(ms) : null);
 const writes = [];
 sheet.employees.forEach((e) => {
-  const email = `${e.id}@geometris.com`;
-  writes.push(['employees', e.id, { name: e.name, email, active: e.active, jobRole: '', createdAt: Timestamp.now() }]);
-  writes.push(['logins', email, { employeeId: e.id, active: e.active }]);
+  writes.push(['employees', e.id, {
+    name: e.name,
+    email: e.email,
+    active: e.active,
+    jobRole: e.jobRole,
+    createdAt: Timestamp.now()
+  }]);
+  writes.push(['logins', e.email, { employeeId: e.id, active: e.active }]);
+  if (e.access === 'admin') {
+    writes.push(['admins', e.email, { name: e.name, addedBy: ADMIN, addedAt: Timestamp.now() }]);
+  }
   writes.push(['balances', e.id, e.balances]);
   writes.push(['status', e.id, { openPunchId: sheet.openShifts.get(e.id) || null, updatedAt: Timestamp.now() }]);
 });
@@ -81,7 +89,9 @@ const same = (label, got, want) => {
 };
 
 const people = await listPeople(db);
-same('people', people.filter((p) => p.registered).length, sheet.employees.length);
+const card = (p) => [p.id, p.name, p.email, p.active, p.jobRole, p.access];
+const byId = (a, b) => a.id.localeCompare(b.id);
+same('people', people.filter((p) => p.registered).sort(byId).map(card), sheet.employees.slice().sort(byId).map(card));
 for (const [name, want] of [['punches', sheet.punches.length], ['leave', sheet.leave.length]]) {
   same(name, (await getDocs(collection(db, name))).size, want);
 }
@@ -125,6 +135,7 @@ for (const e of sheet.employees) {
 
 console.log(`CHECK people ${sheet.employees.length} | punches ${sheet.punches.length} | leave days ${sheet.leave.length} | open shifts ${sheet.openShifts.size} | blank rows ${sheet.blankLines.length}`);
 console.log(`CHECK pay periods ${periods.size} | person-periods compared ${compared} | hours: sheet ${sheetHours.toFixed(2)}, database ${databaseHours.toFixed(2)}`);
+console.log(`CHECK left out on purpose: ${sheet.leftOut.people} people, ${sheet.leftOut.punches} punches, ${sheet.leftOut.leave} leave days | placeholder emails ${sheet.placeholders}`);
 console.log(`CHECK rows that could not be converted: ${sheet.problems.length}`);
 sheet.problems.forEach((p) => console.log(`CHECK   row ${p.line}: ${p.text}`));
 console.log(`CHECK differences: ${wrong.length}`);
